@@ -125,6 +125,19 @@ Kurs pajak hanya berubah seminggu sekali; Sinarmas biasanya diperbarui sekali se
 
 Cek hasil: `tail kurs.log` dan `curl http://192.168.1.253:8000/health`.
 
+### Mengisi riwayat kurs pajak (backfill)
+
+Kemenkeu menyediakan kurs per tanggal, jadi riwayat KMK bisa diisi mundur sekali jalan:
+
+```bash
+cd /home/adi/kurs && source venv/bin/activate
+python3 kurs_api.py backfill --weeks 26     # 26 pekan (~6 bulan); maks 260
+```
+
+Pekan yang sudah ada di DB dilewati, jadi aman diulang. Ada jeda 1 detik per permintaan (`--pause`).
+Riwayat **Bank Sinarmas tidak bisa di-backfill**: situsnya hanya menampilkan kurs saat ini, jadi riwayatnya
+terkumpul sejak cron `update` pertama berjalan.
+
 ## 6. Cara update aplikasi
 
 ### Apa yang perlu di-restart?
@@ -180,14 +193,14 @@ Kalau `sqlite3` belum ada: `sudo apt install sqlite3`. Menyalin `kurs.db` langsu
 
 ## 7. Endpoint
 
-Semua kecuali `/`, `/docs`, `/public/rates`, `/health` butuh header `X-API-Key`.
+Semua kecuali `/`, `/docs`, `/public/*`, `/health` butuh header `X-API-Key`. Endpoint `/public/rates?date=` dan `/public/history?code=&from=&to=` dipakai halaman utama (hanya baca DB).
 
 | Endpoint | Isi |
 |---|---|
 | `/health` | status dan waktu fetch terakhir |
-| `/daily?codes=USD,EUR` | kurs Sinarmas terbaru (beli/jual) |
-| `/daily/<code>` | satu mata uang |
-| `/daily/<code>/history?limit=30` | riwayat |
+| `/daily?codes=USD,EUR&date=YYYY-MM-DD` | kurs Sinarmas terbaru; dengan `date` = kurs terakhir pada/sebelum tanggal itu |
+| `/daily/<code>?date=...` | satu mata uang |
+| `/daily/<code>/history?from=&to=&date=&limit=30` | riwayat (filter tanggal opsional) |
 | `/pajak?date=YYYY-MM-DD&codes=...` | kurs pajak yang berlaku pada tanggal itu (default hari ini) |
 | `/pajak/<code>?date=...` | satu mata uang |
 
