@@ -1,0 +1,7 @@
+* text=auto eol=lf
+*.py   text eol=lf diff=python
+*.html text eol=lf
+*.md   text eol=lf
+*.service text eol=lf
+*.db      binary
+*.sqlite3 binary

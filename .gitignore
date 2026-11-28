@@ -1,0 +1,26 @@
+# rahasia
+.env
+.env.*
+!.env.example
+
+# data runtime
+*.db
+*.db-wal
+*.db-shm
+*.sqlite3
+cache/
+*.log
+
+# python
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# lain-lain
+*.bak
+*.swp
+.vscode/
+.idea/
+.DS_Store
