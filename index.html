@@ -48,19 +48,29 @@ th{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.05
 td b{margin-right:8px}.nm2{color:var(--muted)}
 .empty{padding:28px;text-align:center;color:var(--muted)}
 footer{margin:48px 0 32px;color:var(--muted);font-size:12.5px;border-top:1px solid var(--line);padding-top:18px}
-@media(max-width:760px){.feat{grid-template-columns:1fr}.hero h1{font-size:24px}.nm2{display:none}}
+h3{font-size:14px;margin:0 0 8px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.dt{margin-top:16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:13px;color:#b9cdf5}
+.dt input,.dt button{font:inherit;border:1px solid #3a5ca8;background:rgba(255,255,255,.08);color:#fff;border-radius:8px;padding:5px 10px;color-scheme:dark}
+.dt button{cursor:pointer}
+.bar select,.bar label input,.go{font:inherit;color:var(--text);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 10px}
+.bar label{font-size:13px;color:var(--muted);display:flex;align-items:center;gap:6px}
+.go{background:var(--accent);border-color:var(--accent);color:#fff;cursor:pointer}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:0}.two>div{padding:16px;min-width:0}.two>div+div{border-left:1px solid var(--line)}
+.two th,.two td{padding:8px 6px}.two .empty{padding:18px}
+@media(max-width:760px){.feat{grid-template-columns:1fr}.hero h1{font-size:24px}.nm2{display:none}.two{grid-template-columns:1fr}.two>div+div{border-left:0;border-top:1px solid var(--line)}}
 </style>
 </head>
 <body>
 <nav><div class="w">
   <div class="brand"><div class="logo">Rp</div>Kurs</div>
-  <div><a href="#harian">Kurs Harian</a><a href="#pajak">Kurs Pajak</a><a class="btn" href="/docs">API Docs</a></div>
+  <div><a href="#harian">Kurs Harian</a><a href="#pajak">Kurs Pajak</a><a href="#riwayat">Riwayat</a><a class="btn" href="/docs">API Docs</a></div>
 </div></nav>
 
 <div class="hero"><div class="w">
   <h1>Kurs Rupiah Hari Ini</h1>
   <p>Kurs jual-beli Bank Sinarmas dan kurs pajak resmi Kementerian Keuangan.</p>
   <span id="pill" class="pill">memuat…</span>
+  <div class="dt"><label for="d">Lihat kurs per tanggal</label><input id="d" type="date"><button id="dToday" type="button">Hari ini</button></div>
 </div></div>
 
 <div class="w">
@@ -85,6 +95,23 @@ footer{margin:48px 0 32px;color:var(--muted);font-size:12.5px;border-top:1px sol
     </div>
   </section>
 
+  <section id="riwayat">
+    <h2>Riwayat Kurs</h2>
+    <p class="lead">Telusuri perubahan kurs per mata uang. Riwayat Sinarmas tersimpan sejak pengumpulan data dimulai; kurs pajak tersedia per pekan (KMK).</p>
+    <div class="panel">
+      <div class="bar">
+        <select id="hCode" aria-label="Mata uang"></select>
+        <label>Dari <input id="hFrom" type="date"></label>
+        <label>Sampai <input id="hTo" type="date"></label>
+        <button id="hGo" class="go" type="button">Cari</button>
+      </div>
+      <div class="two">
+        <div><h3>Bank Sinarmas</h3><div id="hDaily"></div></div>
+        <div><h3>Kurs Pajak (KMK)</h3><div id="hPajak"></div></div>
+      </div>
+    </div>
+  </section>
+
   <footer>
     Sumber: banksinarmas.com (kurs harian) dan fiskal.kemenkeu.go.id (KMK kurs pajak). Kurs bersifat indikatif dan dapat berubah sewaktu-waktu;
     untuk transaksi, rujuk langsung ke bank atau dokumen resmi KMK. JPY dinyatakan per 1 yen.
@@ -101,7 +128,7 @@ const wib = s => { if (!s) return '-'; const [d, t] = s.split('T'); return tgl(d
 const hue = c => { let h = 0; for (const ch of c) h = (h * 31 + ch.charCodeAt(0)) % 360; return h; };
 function el(tag, text, cls) { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (cls) e.className = cls; return e; }
 
-let PAJAK = {};
+let PAJAK = {}, DATE = '', HIST_INIT = false;
 function renderPajak() {
   const q = $('#q').value.trim().toLowerCase(), body = $('#pajakBody');
   const rows = Object.entries(PAJAK).filter(([c]) => !q || c.toLowerCase().includes(q) || (NAMES[c] || '').toLowerCase().includes(q));
@@ -123,8 +150,8 @@ function render(d) {
   PAJAK = d.pajak.rates || {};
   $('#usdPajak').textContent = PAJAK.USD ? f(PAJAK.USD) : '–';
   $('#usdPajakMeta').textContent = d.pajak.kmk ? 'KMK ' + d.pajak.kmk : 'KMK Kemenkeu';
-  $('#kmk').textContent = d.pajak.kmk ? 'KMK ' + d.pajak.kmk + ' · berlaku ' + tgl(d.pajak.valid_from) + ' – ' + tgl(d.pajak.valid_to) : 'Belum ada data';
-  $('#dailyMeta').textContent = d.daily.updated_at ? 'Diperbarui oleh bank: ' + wib(d.daily.updated_at) : 'Belum ada data';
+  $('#kmk').textContent = d.pajak.kmk ? 'KMK ' + d.pajak.kmk + ' · berlaku ' + tgl(d.pajak.valid_from) + ' – ' + tgl(d.pajak.valid_to) : (DATE ? 'Tidak ada KMK tersimpan untuk tanggal ini' : 'Belum ada data');
+  $('#dailyMeta').textContent = d.daily.updated_at ? (DATE ? 'Data terakhir pada atau sebelum ' + tgl(DATE) + ': ' : 'Diperbarui oleh bank: ') + wib(d.daily.updated_at) : (DATE ? 'Tidak ada data Sinarmas pada atau sebelum tanggal ini' : 'Belum ada data');
 
   $('#cards').replaceChildren(...rates.map(r => {
     const c = el('div', undefined, 'cur'), top = el('div', undefined, 'top');
@@ -136,18 +163,62 @@ function render(d) {
     c.append(top, p1, p2); return c;
   }));
   renderPajak();
-  const p = $('#pill'); p.className = 'pill ok'; p.textContent = 'Terhubung · data diambil ' + wib(rates[0] ? rates[0].fetched_at : null);
+  const p = $('#pill'); p.className = 'pill ok';
+  p.textContent = DATE ? 'Menampilkan kurs per ' + tgl(DATE) : 'Terhubung · data diambil ' + wib(rates[0] ? rates[0].fetched_at : null);
+  fillCodes(rates, PAJAK);
+}
+
+function fillCodes(rates, pajak) {
+  const codes = [...new Set([...rates.map(r => r.code), ...Object.keys(pajak)])].sort(), sel = $('#hCode');
+  if (sel.options.length === codes.length) return;
+  const cur = sel.value || 'USD';
+  sel.replaceChildren(...codes.map(c => { const o = el('option', c + (NAMES[c] ? ' · ' + NAMES[c] : '')); o.value = c; return o; }));
+  sel.value = codes.includes(cur) ? cur : (codes[0] || '');
+  if (!HIST_INIT && sel.value) { HIST_INIT = true; loadHist(); }
+}
+
+function mk(headers, rows) {
+  if (!rows.length) return el('div', 'Tidak ada data pada rentang ini.', 'empty');
+  const t = el('table'), th = el('thead'), hr = el('tr');
+  headers.forEach((h, i) => hr.append(el('th', h, i ? 'n' : '')));
+  th.append(hr); t.append(th);
+  const tb = el('tbody');
+  rows.forEach(r => { const tr = el('tr'); r.forEach((v, i) => tr.append(el('td', v, i ? 'n' : ''))); tb.append(tr); });
+  t.append(tb); return t;
+}
+
+async function loadHist() {
+  const code = $('#hCode').value; if (!code) return;
+  const q = new URLSearchParams({code, limit: 100});
+  if ($('#hFrom').value) q.set('from', $('#hFrom').value);
+  if ($('#hTo').value) q.set('to', $('#hTo').value);
+  try {
+    const r = await fetch('/public/history?' + q, {cache: 'no-store'});
+    if (!r.ok) throw new Error(r.status);
+    const d = await r.json();
+    $('#hDaily').replaceChildren(mk(['Waktu update', 'Beli', 'Jual'], d.daily.map(x => [wib(x.updated_at), f(x.beli), f(x.jual)])));
+    $('#hPajak').replaceChildren(mk(['Periode berlaku', 'Rp per 1 unit'], d.pajak.map(x => [tgl(x.valid_from) + ' – ' + tgl(x.valid_to), f(x.rate)])));
+  } catch (e) {
+    $('#hDaily').replaceChildren(el('div', 'Gagal memuat riwayat.', 'empty'));
+    $('#hPajak').replaceChildren();
+  }
 }
 
 async function load() {
   try {
-    const r = await fetch('/public/rates', {cache: 'no-store'});
+    const r = await fetch('/public/rates' + (DATE ? '?date=' + DATE : ''), {cache: 'no-store'});
     if (!r.ok) throw new Error(r.status);
     render(await r.json());
   } catch (e) { const p = $('#pill'); p.className = 'pill bad'; p.textContent = 'Gagal memuat data'; }
 }
 $('#q').oninput = renderPajak;
-load(); setInterval(load, 300000);
+const dIn = $('#d');
+dIn.max = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+dIn.onchange = () => { DATE = dIn.value; load(); };
+$('#dToday').onclick = () => { DATE = ''; dIn.value = ''; load(); };
+$('#hGo').onclick = loadHist;
+$('#hCode').onchange = loadHist;
+load(); setInterval(() => { if (!DATE) load(); }, 300000);
 </script>
 </body>
 </html>
