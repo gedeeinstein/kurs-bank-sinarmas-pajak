@@ -46,7 +46,9 @@ details{border-top:1px solid var(--line);padding:10px 0}summary{cursor:pointer;f
       <select id="preset">
         <option value="/daily">/daily — kurs harian terbaru</option>
         <option value="/daily/USD">/daily/{code}</option>
+        <option value="/daily?date=2026-11-28">/daily?date=… (kurs per tanggal)</option>
         <option value="/daily/USD/history?limit=7">/daily/{code}/history</option>
+        <option value="/daily/USD/history?from=2026-11-01&amp;to=2026-11-30">/daily/{code}/history?from=…&amp;to=…</option>
         <option value="/pajak">/pajak — kurs pajak hari ini</option>
         <option value="/pajak/USD">/pajak/{code}</option>
         <option value="/pajak?date=2026-11-18&amp;codes=USD,EUR">/pajak?date=…&amp;codes=…</option>
@@ -66,9 +68,9 @@ details{border-top:1px solid var(--line);padding:10px 0}summary{cursor:pointer;f
     <p class="m">Semua endpoint kecuali <code>/health</code> butuh header <code>X-API-Key</code>. Respons JSON.</p>
     <table>
       <tr><th>Endpoint</th><th>Keterangan</th></tr>
-      <tr><td><code>/daily?codes=USD,EUR</code></td><td>Kurs Sinarmas terbaru (beli/jual). <code>codes</code> opsional.</td></tr>
+      <tr><td><code>/daily?codes=USD,EUR&amp;date=YYYY-MM-DD</code></td><td>Kurs Sinarmas terbaru (beli/jual). <code>codes</code> opsional. Dengan <code>date</code>: kurs terakhir pada atau sebelum tanggal itu.</td></tr>
       <tr><td><code>/daily/{code}</code></td><td>Satu mata uang.</td></tr>
-      <tr><td><code>/daily/{code}/history?limit=30</code></td><td>Riwayat tersimpan (maks. 1000).</td></tr>
+      <tr><td><code>/daily/{code}/history</code></td><td>Riwayat tersimpan. Filter: <code>date=</code> (satu hari) atau <code>from=</code>/<code>to=</code>, plus <code>limit</code> (maks. 1000).</td></tr>
       <tr><td><code>/pajak?date=YYYY-MM-DD</code></td><td>Kurs pajak yang berlaku pada tanggal itu (default hari ini). Rupiah per 1 unit; JPY per 1 yen.</td></tr>
       <tr><td><code>/pajak/{code}</code></td><td>Satu mata uang.</td></tr>
       <tr><td><code>/health</code></td><td>Status dan waktu pengambilan data.</td></tr>
