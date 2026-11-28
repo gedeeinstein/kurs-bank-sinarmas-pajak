@@ -5,7 +5,13 @@
   python3 kurs_api.py serve --port 8000         # jalankan API (+ refresh otomatis tiap N jam)
   gunicorn -w 2 kurs_api:app                    # alternatif produksi (refresh lewat cron)
 
+Autentikasi (opsional): set env KURS_API_KEY, lalu kirim header  X-API-Key: <key>
+(/health, /, /docs, /public/rates tetap terbuka).
+
 Endpoint:
+  GET /                                 halaman kurs (publik)
+  GET /docs                             uji & dokumentasi API (butuh key untuk memanggil data)
+  GET /public/rates                     data untuk halaman utama (publik, baca DB saja)
   GET /health
   GET /daily?codes=USD,EUR              kurs Bank Sinarmas terbaru
   GET /daily/<code>                     satu mata uang
@@ -24,12 +30,15 @@ from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 import requests
-from flask import Flask, jsonify, request
+from flask import Flask, jsonify, request, send_from_directory
+from werkzeug.exceptions import NotFound
 
 import kurs
 
 DB_PATH = os.environ.get("KURS_DB", str(Path(__file__).resolve().parent / "kurs.db"))
 WIB = timezone(timedelta(hours=7))
+BASE_DIR = Path(__file__).resolve().parent
+PUBLIC_ENDPOINTS = {"health", "index", "docs", "public_rates", "favicon"}  # tanpa API key
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS daily_rates (
@@ -126,7 +135,7 @@ def parse_codes(raw):
     return [c.strip().upper() for c in raw.split(",") if c.strip()] if raw else []
 
 
-def pajak_rows(d, codes):
+def pajak_rows(d, codes, fetch=True):
     """Kurs pajak yang berlaku pada tanggal d. Kalau belum ada di DB, ambil dari Kemenkeu."""
     def query():
         sql = "SELECT code, rate, kmk, valid_from, valid_to FROM pajak_rates WHERE valid_from<=? AND valid_to>=?"
@@ -138,7 +147,7 @@ def pajak_rows(d, codes):
             return [dict(r) for r in conn.execute(sql + " ORDER BY code", args)]
 
     rows = query()
-    if not rows:
+    if not rows and fetch:
         save_pajak(kurs.get_pajak(date=d))
         rows = query()
     return rows
@@ -155,7 +164,7 @@ def create_app():
 
     @app.before_request
     def check_key():
-        if api_key and request.endpoint != "health":
+        if api_key and request.endpoint not in PUBLIC_ENDPOINTS:
             sent = request.headers.get("X-API-Key", "")
             if not hmac.compare_digest(sent.encode(), api_key.encode()):
                 return jsonify(error="unauthorized"), 401
@@ -168,18 +177,6 @@ def create_app():
     def upstream_bad(e):
         return jsonify(error=str(e)), 502
 
-    @app.get("/")
-    def index():
-        return jsonify(endpoints=["/health", "/daily", "/daily/<code>", "/daily/<code>/history",
-                                  "/pajak", "/pajak/<code>"])
-
-    @app.get("/health")
-    def health():
-        with closing(db()) as conn:
-            d = conn.execute("SELECT MAX(fetched_at) t FROM daily_rates").fetchone()["t"]
-            p = conn.execute("SELECT MAX(fetched_at) t FROM pajak_rates").fetchone()["t"]
-        return jsonify(status="ok", daily_last_fetch=d, pajak_last_fetch=p)
-
     def latest_daily(codes):
         sql = """SELECT code, beli, jual, updated_at, fetched_at FROM daily_rates r
                  WHERE updated_at = (SELECT MAX(updated_at) FROM daily_rates WHERE code = r.code)"""
@@ -189,6 +186,47 @@ def create_app():
             args = codes
         with closing(db()) as conn:
             return [dict(r) for r in conn.execute(sql + " ORDER BY code", args)]
+
+    def serve_page(name):
+        try:
+            resp = send_from_directory(BASE_DIR, name, max_age=0)
+        except NotFound:
+            return jsonify(error=f"{name} belum ada"), 404
+        resp.headers["X-Content-Type-Options"] = "nosniff"
+        return resp
+
+    @app.get("/")
+    def index():
+        return serve_page("index.html")
+
+    @app.get("/docs")
+    def docs():
+        return serve_page("docs.html")
+
+    @app.get("/public/rates")
+    def public_rates():
+        """Data untuk halaman utama. Publik, hanya baca dari DB (tidak memicu scraping)."""
+        daily_rows = latest_daily([])
+        with closing(db()) as conn:
+            pj = [dict(r) for r in conn.execute(
+                "SELECT code, rate, kmk, valid_from, valid_to FROM pajak_rates "
+                "WHERE valid_from = (SELECT MAX(valid_from) FROM pajak_rates) ORDER BY code")]
+        head = pj[0] if pj else {}
+        return jsonify(
+            daily={"updated_at": daily_rows[0]["updated_at"] if daily_rows else None, "rates": daily_rows},
+            pajak={"kmk": head.get("kmk"), "valid_from": head.get("valid_from"),
+                   "valid_to": head.get("valid_to"), "rates": {r["code"]: r["rate"] for r in pj}})
+
+    @app.get("/favicon.ico")
+    def favicon():
+        return "", 204
+
+    @app.get("/health")
+    def health():
+        with closing(db()) as conn:
+            d = conn.execute("SELECT MAX(fetched_at) t FROM daily_rates").fetchone()["t"]
+            p = conn.execute("SELECT MAX(fetched_at) t FROM pajak_rates").fetchone()["t"]
+        return jsonify(status="ok", daily_last_fetch=d, pajak_last_fetch=p)
 
     @app.get("/daily")
     def daily():
