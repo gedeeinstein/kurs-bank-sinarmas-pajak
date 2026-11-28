@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kurs Rupiah Hari Ini</title>
+<style>
+:root{--bg:#f3f5f9;--card:#fff;--text:#0f1a2e;--muted:#62708a;--line:#e3e8f0;--soft:#eef3fc;--accent:#1f6feb;--navy:#0a2351;--navy2:#1b4aa8}
+@media(prefers-color-scheme:dark){:root{--bg:#0b1220;--card:#121b2e;--text:#e8eefb;--muted:#92a0ba;--line:#22304a;--soft:#17233b;--accent:#6aa3ff}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.w{max-width:1080px;margin:0 auto;padding:0 20px}
+nav{background:var(--navy);color:#fff}
+nav .w{display:flex;align-items:center;justify-content:space-between;height:60px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:18px;letter-spacing:.2px}
+.logo{width:32px;height:32px;border-radius:9px;background:linear-gradient(135deg,#4f8cff,#1b4aa8);display:grid;place-items:center;font-size:13px}
+nav a{color:#cfe0ff;text-decoration:none;font-size:14px;margin-left:20px}
+nav a.btn{border:1px solid #3a5ca8;padding:6px 14px;border-radius:8px;color:#fff}
+.hero{background:linear-gradient(160deg,var(--navy),var(--navy2));color:#fff;padding:36px 0 70px}
+.hero h1{margin:0 0 6px;font-size:30px;letter-spacing:-.3px}
+.hero p{margin:0;color:#b9cdf5}
+.pill{display:inline-block;margin-top:14px;padding:3px 12px;border-radius:999px;font-size:12px;background:rgba(255,255,255,.12);color:#dbe7ff}
+.pill.ok::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#35d49a;margin-right:7px}
+.pill.bad::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#ff7b72;margin-right:7px}
+.feat{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:-46px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;box-shadow:0 8px 24px rgba(10,35,81,.10)}
+.stat small{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.06em}
+.stat b{display:block;font-size:28px;margin-top:4px;font-variant-numeric:tabular-nums;letter-spacing:-.5px}
+.stat span{color:var(--muted);font-size:13px}
+section{margin-top:40px}
+h2{font-size:20px;margin:0 0 4px;letter-spacing:-.2px}
+.lead{color:var(--muted);font-size:13px;margin:0 0 16px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(235px,1fr));gap:14px}
+.cur{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+.cur .top{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.badge{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;font-weight:700;font-size:12px;color:#fff}
+.cur .nm{font-size:13px;color:var(--muted);line-height:1.2}.cur .cd{font-weight:700;font-size:16px}
+.pair{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);padding:3px 0}
+.pair b{color:var(--text);font-size:15px;font-variant-numeric:tabular-nums}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.bar{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:14px 16px;border-bottom:1px solid var(--line);background:var(--soft)}
+.bar input{font:inherit;color:var(--text);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 10px;min-width:200px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:11px 16px;text-align:left;border-bottom:1px solid var(--line)}
+tr:last-child td{border-bottom:0}
+th{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;font-weight:600}
+.n{text-align:right;font-variant-numeric:tabular-nums}
+td b{margin-right:8px}.nm2{color:var(--muted)}
+.empty{padding:28px;text-align:center;color:var(--muted)}
+footer{margin:48px 0 32px;color:var(--muted);font-size:12.5px;border-top:1px solid var(--line);padding-top:18px}
+@media(max-width:760px){.feat{grid-template-columns:1fr}.hero h1{font-size:24px}.nm2{display:none}}
+</style>
+</head>
+<body>
+<nav><div class="w">
+  <div class="brand"><div class="logo">Rp</div>Kurs</div>
+  <div><a href="#harian">Kurs Harian</a><a href="#pajak">Kurs Pajak</a><a class="btn" href="/docs">API Docs</a></div>
+</div></nav>
+
+<div class="hero"><div class="w">
+  <h1>Kurs Rupiah Hari Ini</h1>
+  <p>Kurs jual-beli Bank Sinarmas dan kurs pajak resmi Kementerian Keuangan.</p>
+  <span id="pill" class="pill">memuat…</span>
+</div></div>
+
+<div class="w">
+  <div class="feat">
+    <div class="stat"><small>USD · Beli</small><b id="usdBeli">–</b><span>Bank Sinarmas, Rp per 1 USD</span></div>
+    <div class="stat"><small>USD · Jual</small><b id="usdJual">–</b><span>Bank Sinarmas, Rp per 1 USD</span></div>
+    <div class="stat"><small>USD · Kurs Pajak</small><b id="usdPajak">–</b><span id="usdPajakMeta">KMK Kemenkeu</span></div>
+  </div>
+
+  <section id="harian">
+    <h2>Kurs Bank Sinarmas</h2>
+    <p class="lead" id="dailyMeta"></p>
+    <div class="cards" id="cards"></div>
+  </section>
+
+  <section id="pajak">
+    <h2>Kurs Pajak (KMK)</h2>
+    <p class="lead">Dasar perhitungan bea masuk, PPN, dan PPh atas transaksi ekspor-impor. Berlaku satu pekan.</p>
+    <div class="panel">
+      <div class="bar"><strong id="kmk">–</strong><input id="q" type="search" placeholder="Cari mata uang…"></div>
+      <div id="pajakBody"></div>
+    </div>
+  </section>
+
+  <footer>
+    Sumber: banksinarmas.com (kurs harian) dan fiskal.kemenkeu.go.id (KMK kurs pajak). Kurs bersifat indikatif dan dapat berubah sewaktu-waktu;
+    untuk transaksi, rujuk langsung ke bank atau dokumen resmi KMK. JPY dinyatakan per 1 yen.
+  </footer>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+const NAMES = {USD:'Dolar Amerika Serikat',SGD:'Dolar Singapura',JPY:'Yen Jepang',HKD:'Dolar Hong Kong',GBP:'Poundsterling Inggris',EUR:'Euro',CNY:'Yuan Tiongkok',AUD:'Dolar Australia',CAD:'Dolar Kanada',DKK:'Kroner Denmark',MYR:'Ringgit Malaysia',NZD:'Dolar Selandia Baru',NOK:'Kroner Norwegia',SEK:'Kroner Swedia',CHF:'Franc Swiss',MMK:'Kyat Myanmar',INR:'Rupee India',KWD:'Dinar Kuwait',PKR:'Rupee Pakistan',PHP:'Peso Filipina',SAR:'Riyal Saudi Arabia',LKR:'Rupee Sri Lanka',THB:'Baht Thailand',BND:'Dolar Brunei',KRW:'Won Korea'};
+const MON = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+const f = n => new Intl.NumberFormat('id-ID', {minimumFractionDigits: 2, maximumFractionDigits: 4}).format(n);
+const tgl = s => { if (!s) return '-'; const [y, m, d] = s.split('-'); return +d + ' ' + MON[m - 1] + ' ' + y; };
+const wib = s => { if (!s) return '-'; const [d, t] = s.split('T'); return tgl(d) + ', ' + t.slice(0, 5) + ' WIB'; };
+const hue = c => { let h = 0; for (const ch of c) h = (h * 31 + ch.charCodeAt(0)) % 360; return h; };
+function el(tag, text, cls) { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (cls) e.className = cls; return e; }
+
+let PAJAK = {};
+function renderPajak() {
+  const q = $('#q').value.trim().toLowerCase(), body = $('#pajakBody');
+  const rows = Object.entries(PAJAK).filter(([c]) => !q || c.toLowerCase().includes(q) || (NAMES[c] || '').toLowerCase().includes(q));
+  if (!rows.length) return body.replaceChildren(el('div', Object.keys(PAJAK).length ? 'Tidak ditemukan.' : 'Data kurs pajak belum tersedia.', 'empty'));
+  const t = el('table'), th = el('thead'), hr = el('tr');
+  hr.append(el('th', 'Mata uang'), el('th', 'Rp per 1 unit', 'n')); th.append(hr); t.append(th);
+  const tb = el('tbody');
+  rows.forEach(([c, v]) => {
+    const tr = el('tr'), td = el('td'); td.append(el('b', c), el('span', NAMES[c] || '', 'nm2'));
+    tr.append(td, el('td', f(v), 'n')); tb.append(tr);
+  });
+  t.append(tb); body.replaceChildren(t);
+}
+
+function render(d) {
+  const rates = d.daily.rates, usd = rates.find(x => x.code === 'USD');
+  $('#usdBeli').textContent = usd ? f(usd.beli) : '–';
+  $('#usdJual').textContent = usd ? f(usd.jual) : '–';
+  PAJAK = d.pajak.rates || {};
+  $('#usdPajak').textContent = PAJAK.USD ? f(PAJAK.USD) : '–';
+  $('#usdPajakMeta').textContent = d.pajak.kmk ? 'KMK ' + d.pajak.kmk : 'KMK Kemenkeu';
+  $('#kmk').textContent = d.pajak.kmk ? 'KMK ' + d.pajak.kmk + ' · berlaku ' + tgl(d.pajak.valid_from) + ' – ' + tgl(d.pajak.valid_to) : 'Belum ada data';
+  $('#dailyMeta').textContent = d.daily.updated_at ? 'Diperbarui oleh bank: ' + wib(d.daily.updated_at) : 'Belum ada data';
+
+  $('#cards').replaceChildren(...rates.map(r => {
+    const c = el('div', undefined, 'cur'), top = el('div', undefined, 'top');
+    const b = el('div', r.code, 'badge'); b.style.background = 'hsl(' + hue(r.code) + ',55%,45%)';
+    const n = el('div'); n.append(el('div', r.code, 'cd'), el('div', NAMES[r.code] || '', 'nm'));
+    top.append(b, n);
+    const p1 = el('div', 'Beli ', 'pair'), p2 = el('div', 'Jual ', 'pair');
+    p1.append(el('b', f(r.beli))); p2.append(el('b', f(r.jual)));
+    c.append(top, p1, p2); return c;
+  }));
+  renderPajak();
+  const p = $('#pill'); p.className = 'pill ok'; p.textContent = 'Terhubung · data diambil ' + wib(rates[0] ? rates[0].fetched_at : null);
+}
+
+async function load() {
+  try {
+    const r = await fetch('/public/rates', {cache: 'no-store'});
+    if (!r.ok) throw new Error(r.status);
+    render(await r.json());
+  } catch (e) { const p = $('#pill'); p.className = 'pill bad'; p.textContent = 'Gagal memuat data'; }
+}
+$('#q').oninput = renderPajak;
+load(); setInterval(load, 300000);
+</script>
+</body>
+</html>

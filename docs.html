@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kurs API · Docs</title>
+<style>
+:root{--bg:#f3f5f9;--card:#fff;--text:#0f1a2e;--muted:#62708a;--line:#e3e8f0;--accent:#1f6feb;--navy:#0a2351;--code:#0f172a;--bad:#c0392b}
+@media(prefers-color-scheme:dark){:root{--bg:#0b1220;--card:#121b2e;--text:#e8eefb;--muted:#92a0ba;--line:#22304a;--accent:#6aa3ff;--code:#080d17;--bad:#ff7b72}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.w{max-width:900px;margin:0 auto;padding:0 20px}
+nav{background:var(--navy);color:#fff}
+nav .w{display:flex;align-items:center;justify-content:space-between;height:60px;gap:12px;flex-wrap:wrap}
+nav a{color:#cfe0ff;text-decoration:none;font-size:14px}
+.key{display:flex;gap:8px;align-items:center}
+input,select,button{font:inherit;color:var(--text);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:7px 10px}
+nav input{width:220px;background:#12306b;border-color:#2c4c93;color:#fff}
+button{cursor:pointer}.p{background:var(--accent);border-color:var(--accent);color:#fff}
+h1{font-size:24px;margin:28px 0 4px}h2{font-size:17px;margin:0 0 12px}
+.lead{color:var(--muted);margin:0 0 20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:18px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.row input{flex:1;min-width:200px;font-family:ui-monospace,Menlo,Consolas,monospace}
+pre{margin:0;background:var(--code);color:#e2e8f0;padding:12px;border-radius:10px;overflow:auto;font:13px/1.5 ui-monospace,Menlo,Consolas,monospace;max-height:360px}
+.cw{position:relative;margin:8px 0}.cw button{position:absolute;top:6px;right:6px;font-size:12px;padding:3px 8px;background:#1e293b;color:#e2e8f0;border-color:#334155}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:8px;border-bottom:1px solid var(--line);text-align:left}
+th{color:var(--muted);font-size:12px;text-transform:uppercase}
+code{background:var(--bg);padding:1px 5px;border-radius:4px;font-size:13px}
+.m{color:var(--muted);font-size:13px}.err{color:var(--bad)}
+details{border-top:1px solid var(--line);padding:10px 0}summary{cursor:pointer;font-weight:600}
+</style>
+</head>
+<body>
+<nav><div class="w">
+  <a href="/">← Halaman kurs</a>
+  <div class="key"><input id="key" type="password" placeholder="X-API-Key" autocomplete="off"><button id="save" class="p">Simpan</button><button id="clr">Hapus</button></div>
+</div></nav>
+<div class="w">
+  <h1>Kurs API</h1>
+  <p class="lead">Uji endpoint dan lihat contoh pemakaian. Isi API key di kanan atas (disimpan di tab ini saja).</p>
+
+  <div class="card">
+    <h2>Coba API</h2>
+    <div class="row">
+      <select id="preset">
+        <option value="/daily">/daily — kurs harian terbaru</option>
+        <option value="/daily/USD">/daily/{code}</option>
+        <option value="/daily/USD/history?limit=7">/daily/{code}/history</option>
+        <option value="/pajak">/pajak — kurs pajak hari ini</option>
+        <option value="/pajak/USD">/pajak/{code}</option>
+        <option value="/pajak?date=2026-11-18&amp;codes=USD,EUR">/pajak?date=…&amp;codes=…</option>
+        <option value="/health">/health (tanpa key)</option>
+      </select>
+      <input id="path" value="/daily" spellcheck="false">
+      <button id="send" class="p">Kirim</button>
+    </div>
+    <div class="m" id="st"></div>
+    <div class="cw"><pre id="out">// respons muncul di sini</pre></div>
+    <div class="m">Setara dengan:</div>
+    <div class="cw"><pre id="curl"></pre><button id="cc">Salin</button></div>
+  </div>
+
+  <div class="card">
+    <h2>Endpoint</h2>
+    <p class="m">Semua endpoint kecuali <code>/health</code> butuh header <code>X-API-Key</code>. Respons JSON.</p>
+    <table>
+      <tr><th>Endpoint</th><th>Keterangan</th></tr>
+      <tr><td><code>/daily?codes=USD,EUR</code></td><td>Kurs Sinarmas terbaru (beli/jual). <code>codes</code> opsional.</td></tr>
+      <tr><td><code>/daily/{code}</code></td><td>Satu mata uang.</td></tr>
+      <tr><td><code>/daily/{code}/history?limit=30</code></td><td>Riwayat tersimpan (maks. 1000).</td></tr>
+      <tr><td><code>/pajak?date=YYYY-MM-DD</code></td><td>Kurs pajak yang berlaku pada tanggal itu (default hari ini). Rupiah per 1 unit; JPY per 1 yen.</td></tr>
+      <tr><td><code>/pajak/{code}</code></td><td>Satu mata uang.</td></tr>
+      <tr><td><code>/health</code></td><td>Status dan waktu pengambilan data.</td></tr>
+    </table>
+    <p class="m">Galat: <code>401</code> key salah/kosong · <code>404</code> data tidak ada · <code>400</code> tanggal salah · <code>502</code> sumber tidak terjangkau.</p>
+  </div>
+
+  <div class="card"><h2>Contoh kode</h2><div id="ex"></div></div>
+</div>
+<script>
+const $ = s => document.querySelector(s), K = 'kurs_api_key', ki = $('#key');
+ki.value = sessionStorage.getItem(K) || '';
+function el(t, x, c) { const e = document.createElement(t); if (x !== undefined) e.textContent = x; if (c) e.className = c; return e; }
+async function copy(text, b) {
+  try { await navigator.clipboard.writeText(text); }
+  catch { const t = el('textarea'); t.value = text; document.body.append(t); t.select(); document.execCommand('copy'); t.remove(); }
+  const o = b.textContent; b.textContent = 'Tersalin'; setTimeout(() => b.textContent = o, 1500);
+}
+const curl = () => $('#curl').textContent = 'curl -H "X-API-Key: $KURS_API_KEY" "' + location.origin + $('#path').value + '"';
+$('#preset').onchange = e => { $('#path').value = e.target.value; curl(); };
+$('#path').oninput = curl;
+$('#cc').onclick = e => copy($('#curl').textContent, e.target);
+$('#send').onclick = async () => {
+  const p = $('#path').value.trim();
+  if (!p.startsWith('/') || p.startsWith('//')) { $('#st').textContent = 'Path harus diawali satu "/".'; return; }
+  $('#st').textContent = 'Mengirim…'; const t0 = performance.now();
+  try {
+    const h = {}, k = ki.value.trim(); if (k) h['X-API-Key'] = k;
+    const r = await fetch(p, {headers: h}), tx = await r.text();
+    $('#st').textContent = 'HTTP ' + r.status + ' · ' + Math.round(performance.now() - t0) + ' ms';
+    try { $('#out').textContent = JSON.stringify(JSON.parse(tx), null, 2); } catch { $('#out').textContent = tx; }
+  } catch { $('#st').textContent = 'Gagal menghubungi server.'; }
+};
+$('#save').onclick = () => sessionStorage.setItem(K, ki.value.trim());
+$('#clr').onclick = () => { sessionStorage.removeItem(K); ki.value = ''; };
+const O = location.origin;
+[['curl', 'curl -H "X-API-Key: $KURS_API_KEY" ' + O + '/pajak/USD'],
+ ['Python 3', 'import os, requests\n\nr = requests.get("' + O + '/pajak/USD",\n                 headers={"X-API-Key": os.environ["KURS_API_KEY"]}, timeout=10)\nr.raise_for_status()\nprint(r.json()["rate"])'],
+ ['Python 2 (Odoo 8)', 'import json, urllib2\n\nreq = urllib2.Request("' + O + '/pajak/USD",\n                      headers={"X-API-Key": KURS_API_KEY})\nrate = json.load(urllib2.urlopen(req, timeout=10))["rate"]'],
+ ['JavaScript', 'const r = await fetch("' + O + '/pajak/USD", {\n  headers: {"X-API-Key": KEY}\n});\nconst {rate} = await r.json();']
+].forEach(([t, c], i) => {
+  const d = el('details'); d.open = i === 0;
+  const w = el('div', undefined, 'cw'), b = el('button', 'Salin'); b.onclick = () => copy(c, b);
+  w.append(el('pre', c), b); d.append(el('summary', t), w); $('#ex').append(d);
+});
+curl();
+</script>
+</body>
+</html>
