@@ -3,19 +3,21 @@
 
   python3 kurs_api.py update [--force]          # scrape & simpan ke DB (cocok untuk cron)
   python3 kurs_api.py serve --port 8000         # jalankan API (+ refresh otomatis tiap N jam)
+  python3 kurs_api.py backfill --weeks 26       # isi riwayat kurs pajak (KMK) ke belakang
   gunicorn -w 2 kurs_api:app                    # alternatif produksi (refresh lewat cron)
 
 Autentikasi (opsional): set env KURS_API_KEY, lalu kirim header  X-API-Key: <key>
-(/health, /, /docs, /public/rates tetap terbuka).
+(/health, /, /docs, /public/* tetap terbuka).
 
 Endpoint:
   GET /                                 halaman kurs (publik)
   GET /docs                             uji & dokumentasi API (butuh key untuk memanggil data)
-  GET /public/rates                     data untuk halaman utama (publik, baca DB saja)
+  GET /public/rates?date=YYYY-MM-DD     data halaman utama (publik, baca DB saja)
+  GET /public/history?code=USD&from=&to=  riwayat untuk halaman utama (publik)
   GET /health
-  GET /daily?codes=USD,EUR              kurs Bank Sinarmas terbaru
-  GET /daily/<code>                     satu mata uang
-  GET /daily/<code>/history?limit=30    riwayat
+  GET /daily?codes=USD,EUR&date=...     kurs Sinarmas terbaru (date = kurs terakhir pada/sebelum tanggal itu)
+  GET /daily/<code>?date=...            satu mata uang
+  GET /daily/<code>/history?from=&to=&date=&limit=30    riwayat
   GET /pajak?date=YYYY-MM-DD&codes=...  kurs pajak (default: yang berlaku hari ini)
   GET /pajak/<code>?date=YYYY-MM-DD
 """
@@ -30,7 +32,7 @@ from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 import requests
-from flask import Flask, jsonify, request, send_from_directory
+from flask import Flask, abort, jsonify, make_response, request, send_from_directory
 from werkzeug.exceptions import NotFound
 
 import kurs
@@ -38,7 +40,7 @@ import kurs
 DB_PATH = os.environ.get("KURS_DB", str(Path(__file__).resolve().parent / "kurs.db"))
 WIB = timezone(timedelta(hours=7))
 BASE_DIR = Path(__file__).resolve().parent
-PUBLIC_ENDPOINTS = {"health", "index", "docs", "public_rates", "favicon"}  # tanpa API key
+PUBLIC_ENDPOINTS = {"health", "index", "docs", "public_rates", "public_history", "favicon"}  # tanpa API key
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS daily_rates (
@@ -153,6 +155,64 @@ def pajak_rows(d, codes, fetch=True):
     return rows
 
 
+def latest_daily(codes, as_of=None):
+    """Kurs Sinarmas terbaru per mata uang; as_of (YYYY-MM-DD) = yang terakhir pada/sebelum tanggal itu."""
+    cond = " AND substr(updated_at,1,10) <= ?" if as_of else ""
+    sql = f"""SELECT code, beli, jual, updated_at, fetched_at FROM daily_rates r
+              WHERE updated_at = (SELECT MAX(updated_at) FROM daily_rates WHERE code = r.code{cond})"""
+    args = [as_of] if as_of else []
+    if codes:
+        sql += f" AND code IN ({','.join('?' * len(codes))})"
+        args += codes
+    with closing(db()) as conn:
+        return [dict(r) for r in conn.execute(sql + " ORDER BY code", args)]
+
+
+def daily_history(code, d_from=None, d_to=None, limit=30):
+    sql, args = "SELECT code, beli, jual, updated_at FROM daily_rates WHERE code=?", [code]
+    if d_from:
+        sql += " AND substr(updated_at,1,10) >= ?"
+        args.append(d_from)
+    if d_to:
+        sql += " AND substr(updated_at,1,10) <= ?"
+        args.append(d_to)
+    with closing(db()) as conn:
+        return [dict(r) for r in conn.execute(sql + " ORDER BY updated_at DESC LIMIT ?", args + [limit])]
+
+
+def pajak_history(code, d_from=None, d_to=None, limit=30):
+    sql = "SELECT code, rate, kmk, valid_from, valid_to FROM pajak_rates WHERE code=?"
+    args = [code]
+    if d_from:
+        sql += " AND valid_to >= ?"
+        args.append(d_from)
+    if d_to:
+        sql += " AND valid_from <= ?"
+        args.append(d_to)
+    with closing(db()) as conn:
+        return [dict(r) for r in conn.execute(sql + " ORDER BY valid_from DESC LIMIT ?", args + [limit])]
+
+
+def backfill(weeks, pause=1.0):
+    """Isi kurs pajak mundur per pekan. Pekan yang sudah ada di DB dilewati."""
+    saved = skipped = 0
+    errors = []
+    for i in range(weeks):
+        d = (today() - timedelta(days=7 * i)).isoformat()
+        if pajak_rows(d, [], fetch=False):
+            skipped += 1
+            continue
+        try:
+            n = save_pajak(kurs.get_pajak(date=d))
+            saved += 1
+            print(f"[backfill] {d}: {n} kurs tersimpan", flush=True)
+        except (requests.RequestException, RuntimeError, ValueError) as e:
+            errors.append({"date": d, "error": str(e)})
+            print(f"[backfill] {d}: gagal ({e})", flush=True)
+        time.sleep(pause)
+    return {"saved_weeks": saved, "skipped_existing": skipped, "errors": errors}
+
+
 # ---------- Flask ----------
 
 def create_app():
@@ -177,15 +237,14 @@ def create_app():
     def upstream_bad(e):
         return jsonify(error=str(e)), 502
 
-    def latest_daily(codes):
-        sql = """SELECT code, beli, jual, updated_at, fetched_at FROM daily_rates r
-                 WHERE updated_at = (SELECT MAX(updated_at) FROM daily_rates WHERE code = r.code)"""
-        args = []
-        if codes:
-            sql += f" AND code IN ({','.join('?' * len(codes))})"
-            args = codes
-        with closing(db()) as conn:
-            return [dict(r) for r in conn.execute(sql + " ORDER BY code", args)]
+    def qdate(name, default=None):
+        raw = request.args.get(name)
+        if not raw:
+            return default
+        try:
+            return date.fromisoformat(raw).isoformat()
+        except ValueError:
+            abort(make_response(jsonify(error=f"{name} harus format YYYY-MM-DD"), 400))
 
     def serve_page(name):
         try:
@@ -205,17 +264,33 @@ def create_app():
 
     @app.get("/public/rates")
     def public_rates():
-        """Data untuk halaman utama. Publik, hanya baca dari DB (tidak memicu scraping)."""
-        daily_rows = latest_daily([])
-        with closing(db()) as conn:
-            pj = [dict(r) for r in conn.execute(
-                "SELECT code, rate, kmk, valid_from, valid_to FROM pajak_rates "
-                "WHERE valid_from = (SELECT MAX(valid_from) FROM pajak_rates) ORDER BY code")]
+        """Data halaman utama (publik, baca DB saja). ?date=YYYY-MM-DD untuk kurs per tanggal."""
+        as_of = qdate("date")
+        daily_rows = latest_daily([], as_of)
+        if as_of:
+            pj = pajak_rows(as_of, [], fetch=False)
+        else:
+            with closing(db()) as conn:
+                pj = [dict(r) for r in conn.execute(
+                    "SELECT code, rate, kmk, valid_from, valid_to FROM pajak_rates "
+                    "WHERE valid_from = (SELECT MAX(valid_from) FROM pajak_rates) ORDER BY code")]
         head = pj[0] if pj else {}
         return jsonify(
+            date=as_of,
             daily={"updated_at": daily_rows[0]["updated_at"] if daily_rows else None, "rates": daily_rows},
             pajak={"kmk": head.get("kmk"), "valid_from": head.get("valid_from"),
                    "valid_to": head.get("valid_to"), "rates": {r["code"]: r["rate"] for r in pj}})
+
+    @app.get("/public/history")
+    def public_history():
+        """Riwayat satu mata uang (publik, baca DB saja): ?code=USD&from=&to=&limit=."""
+        code = (request.args.get("code") or "").strip().upper()
+        if not (len(code) == 3 and code.isalpha()):
+            return jsonify(error="code harus 3 huruf, mis. USD"), 400
+        limit = min(max(request.args.get("limit", 30, type=int), 1), 365)
+        d_from, d_to = qdate("from"), qdate("to")
+        return jsonify(code=code, daily=daily_history(code, d_from, d_to, limit),
+                       pajak=pajak_history(code, d_from, d_to, limit))
 
     @app.get("/favicon.ico")
     def favicon():
@@ -230,41 +305,28 @@ def create_app():
 
     @app.get("/daily")
     def daily():
-        rows = latest_daily(parse_codes(request.args.get("codes")))
+        rows = latest_daily(parse_codes(request.args.get("codes")), qdate("date"))
         return jsonify(count=len(rows), rates=rows)
 
     @app.get("/daily/<code>")
     def daily_one(code):
-        rows = latest_daily([code.upper()])
+        rows = latest_daily([code.upper()], qdate("date"))
         if not rows:
             return jsonify(error=f"{code.upper()} tidak ditemukan"), 404
         return jsonify(rows[0])
 
     @app.get("/daily/<code>/history")
-    def daily_history(code):
+    def daily_history_route(code):
         limit = min(max(request.args.get("limit", 30, type=int), 1), 1000)
-        with closing(db()) as conn:
-            rows = [dict(r) for r in conn.execute(
-                "SELECT code, beli, jual, updated_at FROM daily_rates WHERE code=? "
-                "ORDER BY updated_at DESC LIMIT ?", (code.upper(), limit))]
+        d = qdate("date")
+        rows = daily_history(code.upper(), d or qdate("from"), d or qdate("to"), limit)
         if not rows:
-            return jsonify(error=f"{code.upper()} tidak ditemukan"), 404
+            return jsonify(error=f"{code.upper()} tidak ditemukan pada rentang itu"), 404
         return jsonify(code=code.upper(), count=len(rows), history=rows)
-
-    def parse_date():
-        raw = request.args.get("date")
-        if not raw:
-            return today().isoformat(), None
-        try:
-            return date.fromisoformat(raw).isoformat(), None
-        except ValueError:
-            return None, (jsonify(error="date harus format YYYY-MM-DD"), 400)
 
     @app.get("/pajak")
     def pajak():
-        d, err = parse_date()
-        if err:
-            return err
+        d = qdate("date", today().isoformat())
         rows = pajak_rows(d, parse_codes(request.args.get("codes")))
         if not rows:
             return jsonify(error=f"tidak ada kurs pajak untuk {d}"), 404
@@ -274,9 +336,7 @@ def create_app():
 
     @app.get("/pajak/<code>")
     def pajak_one(code):
-        d, err = parse_date()
-        if err:
-            return err
+        d = qdate("date", today().isoformat())
         rows = pajak_rows(d, [code.upper()])
         if not rows:
             return jsonify(error=f"{code.upper()} tidak ada pada kurs pajak untuk {d}"), 404
@@ -297,10 +357,15 @@ def main():
     s.add_argument("--host", default="127.0.0.1")
     s.add_argument("--port", type=int, default=8000)
     s.add_argument("--interval", type=float, default=3, help="jam antar refresh otomatis (0 = mati)")
+    b = sub.add_parser("backfill")
+    b.add_argument("--weeks", type=int, default=26, help="berapa pekan ke belakang (maks 260)")
+    b.add_argument("--pause", type=float, default=1.0, help="jeda detik antar permintaan")
     args = p.parse_args()
 
     if args.cmd == "update":
         print(update(args.force))
+    elif args.cmd == "backfill":
+        print(backfill(min(max(args.weeks, 1), 260), args.pause))
     else:
         if args.interval > 0:
             threading.Thread(target=refresher, args=(args.interval,), daemon=True).start()
