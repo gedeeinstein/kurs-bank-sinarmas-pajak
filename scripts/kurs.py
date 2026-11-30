@@ -8,6 +8,7 @@ import argparse
 import json
 import os
 import re
+import tempfile
 import time
 from pathlib import Path
 
@@ -90,15 +91,21 @@ def fetch_soup(url, params=None):
 
 def cached(key, ttl, fn):
     """Cache JSON di file. Kalau fetch gagal dan ada cache lama, pakai cache lama (stale=True)."""
-    CACHE_DIR.mkdir(parents=True, exist_ok=True)
+    try:
+        CACHE_DIR.mkdir(parents=True, exist_ok=True)
+    except OSError:
+        return fn()
     path = CACHE_DIR / f"{key}.json"
     old = None
     if path.exists():
         try:
-            old = json.loads(path.read_text())
-        except ValueError:
+            candidate = json.loads(path.read_text())
+            if (isinstance(candidate, dict) and "ts" in candidate
+                    and isinstance(candidate["data"], dict)):
+                old = candidate
+        except (OSError, UnicodeDecodeError, ValueError):
             old = None
-        if old and time.time() - old["ts"] < ttl:
+        if old and isinstance(old["ts"], (int, float)) and time.time() - old["ts"] < ttl:
             return old["data"]
     try:
         data = fn()
@@ -106,9 +113,14 @@ def cached(key, ttl, fn):
         if old:
             return {**old["data"], "stale": True}
         raise
-    tmp = path.with_suffix(".tmp")
-    tmp.write_text(json.dumps({"ts": time.time(), "data": data}))
-    tmp.replace(path)
+    try:
+        fd, tmp_name = tempfile.mkstemp(prefix=f".{path.name}.", suffix=".tmp", dir=CACHE_DIR)
+        os.close(fd)
+        tmp = Path(tmp_name)
+        tmp.write_text(json.dumps({"ts": time.time(), "data": data}), encoding="utf-8")
+        tmp.replace(path)
+    except OSError:
+        pass
     return data
 
 
