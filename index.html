@@ -57,7 +57,34 @@ h3{font-size:14px;margin:0 0 8px;color:var(--muted);text-transform:uppercase;let
 .go{background:var(--accent);border-color:var(--accent);color:#fff;cursor:pointer}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:0}.two>div{padding:16px;min-width:0}.two>div+div{border-left:1px solid var(--line)}
 .two th,.two td{padding:8px 6px}.two .empty{padding:18px}
-@media(max-width:760px){.feat{grid-template-columns:1fr}.hero h1{font-size:24px}.nm2{display:none}.two{grid-template-columns:1fr}.two>div+div{border-left:0;border-top:1px solid var(--line)}}
+.rates{margin-top:16px;overflow-x:auto}
+.rates th{background:var(--navy2);color:#fff;text-transform:none;letter-spacing:0;font-size:14px;padding-top:15px;padding-bottom:15px}
+.rates td{font-variant-numeric:tabular-nums;white-space:nowrap}
+.rates tbody tr:nth-child(even){background:var(--soft)}
+.go:focus-visible,.seg button:focus-visible,.x:focus-visible,.plot svg:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+body:has(dialog[open]){overflow:hidden}
+dialog{width:min(760px,calc(100% - 24px));max-height:calc(100% - 24px);padding:0;border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--text);box-shadow:0 24px 64px rgba(0,0,0,.3)}
+dialog::backdrop{background:rgba(5,12,28,.6)}
+.mb{padding:18px 20px 16px}
+.mh{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}.mh h2{margin:0}
+.x{font:inherit;font-size:22px;line-height:1;width:36px;height:36px;border:1px solid var(--line);border-radius:8px;background:none;color:var(--text);cursor:pointer}
+.ctl{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.ctl select{font:inherit;color:var(--text);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 10px}
+.ctl .to{font-weight:600;margin-right:auto}
+.seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{font:inherit;font-size:13px;border:0;background:none;color:var(--muted);padding:6px 12px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--accent);color:#fff;font-weight:600}
+.box{background:var(--soft);border-radius:12px;padding:12px}
+.box b{display:block;font-size:19px;font-variant-numeric:tabular-nums}.box span{color:var(--muted);font-size:12.5px}
+.plot{height:300px;margin-top:8px}.plot .empty{height:100%;display:grid;place-content:center}
+.plot svg{display:block;width:100%;height:100%;touch-action:pan-y}
+.plot text{fill:var(--muted);font-size:11.5px;font-variant-numeric:tabular-nums}
+.plot .grid{stroke:var(--muted);stroke-opacity:.25}
+.plot .ln{fill:none;stroke:var(--accent);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.plot .pt{fill:var(--accent)}.plot .cx{stroke:var(--muted);stroke-dasharray:3 3}
+.plot .hv{fill:var(--card);stroke:var(--accent);stroke-width:2.5}
+#cNote{margin:10px 0 0}
+@media(max-width:760px){.feat{grid-template-columns:1fr}.hero h1{font-size:24px}.nm2{display:none}.two{grid-template-columns:1fr}.two>div+div{border-left:0;border-top:1px solid var(--line)}.rates .unit{display:none}.rates th,.rates td{padding-left:10px;padding-right:10px}.mb{padding:14px}.plot{height:230px}}
 </style>
 </head>
 <body>
@@ -84,6 +111,7 @@ h3{font-size:14px;margin:0 0 8px;color:var(--muted);text-transform:uppercase;let
     <h2>Kurs Bank Sinarmas</h2>
     <p class="lead" id="dailyMeta"></p>
     <div class="cards" id="cards"></div>
+    <div class="panel rates" id="dailyTable"></div>
   </section>
 
   <section id="pajak">
@@ -118,6 +146,26 @@ h3{font-size:14px;margin:0 0 8px;color:var(--muted);text-transform:uppercase;let
   </footer>
 </div>
 
+<dialog id="chart" aria-labelledby="cTitle">
+  <div class="mb">
+    <div class="mh"><h2 id="cTitle">Grafik kurs Bank Sinarmas</h2><button id="cClose" class="x" type="button" aria-label="Tutup">×</button></div>
+    <div class="ctl">
+      <select id="cCode" aria-label="Mata uang"></select><span class="to">→ IDR</span>
+      <div class="seg" id="cSide" role="group" aria-label="Jenis kurs">
+        <button type="button" data-v="jual" aria-pressed="true">Jual</button><button type="button" data-v="beli" aria-pressed="false">Beli</button>
+      </div>
+      <div class="seg" id="cRange" role="group" aria-label="Rentang waktu">
+        <button type="button" data-v="7" aria-pressed="false" title="7 hari">7H</button><button type="button" data-v="30" aria-pressed="true" title="30 hari">30H</button><button type="button" data-v="90" aria-pressed="false" title="90 hari">90H</button><button type="button" data-v="365" aria-pressed="false" title="1 tahun">1T</button>
+      </div>
+    </div>
+    <div class="box">
+      <b id="cValue">–</b><span id="cWhen"></span>
+      <div class="plot" id="cPlot"></div>
+    </div>
+    <p class="lead" id="cNote"></p>
+  </div>
+</dialog>
+
 <script>
 const $ = s => document.querySelector(s);
 const NAMES = {USD:'Dolar Amerika Serikat',SGD:'Dolar Singapura',JPY:'Yen Jepang',HKD:'Dolar Hong Kong',GBP:'Poundsterling Inggris',EUR:'Euro',CNY:'Yuan Tiongkok',AUD:'Dolar Australia',CAD:'Dolar Kanada',DKK:'Kroner Denmark',MYR:'Ringgit Malaysia',NZD:'Dolar Selandia Baru',NOK:'Kroner Norwegia',SEK:'Kroner Swedia',CHF:'Franc Swiss',MMK:'Kyat Myanmar',INR:'Rupee India',KWD:'Dinar Kuwait',PKR:'Rupee Pakistan',PHP:'Peso Filipina',SAR:'Riyal Saudi Arabia',LKR:'Rupee Sri Lanka',THB:'Baht Thailand',BND:'Dolar Brunei',KRW:'Won Korea'};
@@ -128,7 +176,7 @@ const wib = s => { if (!s) return '-'; const [d, t] = s.split('T'); return tgl(d
 const hue = c => { let h = 0; for (const ch of c) h = (h * 31 + ch.charCodeAt(0)) % 360; return h; };
 function el(tag, text, cls) { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (cls) e.className = cls; return e; }
 
-let PAJAK = {}, DATE = '', HIST_INIT = false;
+let PAJAK = {}, DATE = '', SINARMAS = null, HIST_SEQ = 0;
 function renderPajak() {
   const q = $('#q').value.trim().toLowerCase(), body = $('#pajakBody');
   const rows = Object.entries(PAJAK).filter(([c]) => !q || c.toLowerCase().includes(q) || (NAMES[c] || '').toLowerCase().includes(q));
@@ -162,23 +210,56 @@ function render(d) {
     p1.append(el('b', f(r.beli))); p2.append(el('b', f(r.jual)));
     c.append(top, p1, p2); return c;
   }));
+  renderTable(rates);
   renderPajak();
   const p = $('#pill'); p.className = 'pill ok';
   p.textContent = DATE ? 'Menampilkan kurs per ' + tgl(DATE) : 'Terhubung · data diambil ' + wib(rates[0] ? rates[0].fetched_at : null);
-  fillCodes(rates, PAJAK);
+  fillCodes(d);
 }
 
-function fillCodes(rates, pajak) {
-  const codes = [...new Set([...rates.map(r => r.code), ...Object.keys(pajak)])].sort(), sel = $('#hCode');
-  if (sel.options.length === codes.length) return;
-  const cur = sel.value || 'USD';
-  sel.replaceChildren(...codes.map(c => { const o = el('option', c + (NAMES[c] ? ' · ' + NAMES[c] : '')); o.value = c; return o; }));
-  sel.value = codes.includes(cur) ? cur : (codes[0] || '');
-  if (!HIST_INIT && sel.value) { HIST_INIT = true; loadHist(); }
+function renderTable(rates) {
+  const box = $('#dailyTable');
+  if (!rates.length) return box.replaceChildren(el('div', DATE ? 'Tidak ada data Sinarmas pada atau sebelum tanggal ini.' : 'Data kurs Bank Sinarmas belum tersedia.', 'empty'));
+  const t = el('table'), th = el('thead'), hr = el('tr');
+  hr.append(el('th', 'Mata Uang'), el('th', 'Nilai', 'unit'), el('th', 'Kurs Jual'), el('th', 'Kurs Beli'), el('th', 'Grafik'));
+  th.append(hr); t.append(th);
+  const tb = el('tbody');
+  rates.forEach(r => {
+    const tr = el('tr'), name = el('td'), act = el('td'), btn = el('button', 'Lihat', 'go');
+    name.append(el('b', r.code), el('span', NAMES[r.code] || '', 'nm2'));
+    btn.type = 'button'; btn.dataset.code = r.code; btn.setAttribute('aria-label', 'Lihat grafik ' + r.code);
+    btn.onclick = () => openChart(r.code, rates);
+    act.append(btn);
+    tr.append(name, el('td', f(1), 'unit'), el('td', f(r.jual)), el('td', f(r.beli)), act); tb.append(tr);
+  });
+  t.append(tb); box.replaceChildren(t);
 }
 
-function mk(headers, rows) {
-  if (!rows.length) return el('div', 'Tidak ada data pada rentang ini.', 'empty');
+function option(code) { const o = el('option', code + (NAMES[code] ? ' · ' + NAMES[code] : '')); o.value = code; return o; }
+
+// Dropdown riwayat: pisahkan mata uang yang dijual Sinarmas dari yang hanya ada di kurs pajak.
+function fillCodes(d) {
+  // d.codes belum ada kalau service belum di-restart: pakai daftar tanpa kelompok.
+  SINARMAS = d.codes ? new Set(d.codes.daily) : null;
+  const all = [...new Set(d.codes ? [...d.codes.daily, ...d.codes.pajak] : [...d.daily.rates.map(r => r.code), ...Object.keys(PAJAK)])].sort();
+  const groups = SINARMAS
+    ? [['Tersedia di Bank Sinarmas', all.filter(c => SINARMAS.has(c))], ['Hanya Kurs Pajak', all.filter(c => !SINARMAS.has(c))]]
+    : [['', all]];
+  const sel = $('#hCode'), sig = JSON.stringify(groups);
+  if (sel.dataset.sig === sig) return;
+  sel.dataset.sig = sig;
+  const prev = sel.value, cur = prev || 'USD';
+  sel.replaceChildren(...groups.flatMap(([label, codes]) => {
+    if (!label) return codes.map(option);
+    if (!codes.length) return [];
+    const g = el('optgroup'); g.label = label; g.append(...codes.map(option)); return [g];
+  }));
+  sel.value = all.includes(cur) ? cur : (all[0] || '');
+  if (sel.value !== prev) loadHist();
+}
+
+function mk(headers, rows, empty = 'Tidak ada data pada rentang ini.') {
+  if (!rows.length) return el('div', empty, 'empty');
   const t = el('table'), th = el('thead'), hr = el('tr');
   headers.forEach((h, i) => hr.append(el('th', h, i ? 'n' : '')));
   th.append(hr); t.append(th);
@@ -189,19 +270,139 @@ function mk(headers, rows) {
 
 async function loadHist() {
   const code = $('#hCode').value; if (!code) return;
+  const seq = ++HIST_SEQ, from = $('#hFrom').value, to = $('#hTo').value;
+  const fail = msg => { $('#hDaily').replaceChildren(el('div', msg, 'empty')); $('#hPajak').replaceChildren(); };
+  if (from && to && from > to) return fail('Tanggal "Dari" harus sama dengan atau sebelum "Sampai".');
   const q = new URLSearchParams({code, limit: 100});
-  if ($('#hFrom').value) q.set('from', $('#hFrom').value);
-  if ($('#hTo').value) q.set('to', $('#hTo').value);
+  if (from) q.set('from', from);
+  if (to) q.set('to', to);
   try {
     const r = await fetch('/public/history?' + q, {cache: 'no-store'});
     if (!r.ok) throw new Error(r.status);
     const d = await r.json();
-    $('#hDaily').replaceChildren(mk(['Waktu update', 'Beli', 'Jual'], d.daily.map(x => [wib(x.updated_at), f(x.beli), f(x.jual)])));
+    if (seq !== HIST_SEQ) return;  // sudah ada permintaan yang lebih baru
+    const none = SINARMAS && !SINARMAS.has(code) ? 'Bank Sinarmas tidak menyediakan kurs ' + code + '.' : undefined;
+    $('#hDaily').replaceChildren(mk(['Waktu update', 'Beli', 'Jual'], d.daily.map(x => [wib(x.updated_at), f(x.beli), f(x.jual)]), none));
     $('#hPajak').replaceChildren(mk(['Periode berlaku', 'Rp per 1 unit'], d.pajak.map(x => [tgl(x.valid_from) + ' – ' + tgl(x.valid_to), f(x.rate)])));
   } catch (e) {
-    $('#hDaily').replaceChildren(el('div', 'Gagal memuat riwayat.', 'empty'));
-    $('#hPajak').replaceChildren();
+    if (seq === HIST_SEQ) fail('Gagal memuat riwayat.');
   }
+}
+
+// ---------- modal grafik ----------
+const CHART = {side: 'jual', days: 30, rows: [], seq: 0, opener: ''};
+
+function openChart(code, rates) {
+  const sel = $('#cCode');
+  sel.replaceChildren(...rates.map(r => option(r.code)));
+  sel.value = CHART.opener = code;
+  $('#chart').showModal();
+  loadChart();
+}
+
+function chartMessage(msg) {
+  $('#cValue').textContent = '–'; $('#cWhen').textContent = ''; $('#cNote').textContent = '';
+  $('#cPlot').replaceChildren(el('div', msg, 'empty'));
+}
+
+async function loadChart() {
+  const code = $('#cCode').value, days = CHART.days, seq = ++CHART.seq;
+  const end = DATE || new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);  // hari ini WIB
+  const from = new Date(Date.parse(end) - (days - 1) * 864e5).toISOString().slice(0, 10);
+  const q = new URLSearchParams({code, from, to: end, limit: 365});
+  if (days > 7) q.set('group', 'day');
+  CHART.rows = []; chartMessage('Memuat…');
+  try {
+    const r = await fetch('/public/history?' + q, {cache: 'no-store'});
+    if (!r.ok) throw new Error(r.status);
+    const d = await r.json();
+    if (seq !== CHART.seq) return;
+    CHART.rows = d.daily.slice().reverse();  // lama -> baru
+    drawChart();
+  } catch (e) {
+    if (seq === CHART.seq) chartMessage('Gagal memuat grafik.');
+  }
+}
+
+function svg(tag, attrs, text) {
+  const e = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+
+// Garis sumbu Y pada angka bulat yang melingkupi min..max.
+function ticks(min, max) {
+  if (min === max) { const pad = Math.abs(min) * .005 || 1; min -= pad; max += pad; }
+  const raw = (max - min) / 3, mag = 10 ** Math.floor(Math.log10(raw));
+  const step = [1, 2, 2.5, 5, 10].find(m => m * mag >= raw) * mag;
+  const out = [];
+  for (let i = Math.floor(min / step); i <= Math.ceil(max / step); i++) out.push(i * step);
+  return out;
+}
+
+function drawChart() {
+  const rows = CHART.rows, side = CHART.side, code = $('#cCode').value, plot = $('#cPlot');
+  if (!rows.length) return chartMessage('Tidak ada data pada rentang ini.');
+  plot.replaceChildren();
+  const vals = rows.map(r => r[side]), times = rows.map(r => Date.parse(r.updated_at)), last = rows.length - 1;
+  const lo = Math.min(...vals), hi = Math.max(...vals), yt = ticks(lo, hi);
+  const labels = yt.map(f), W = plot.clientWidth, H = plot.clientHeight;
+  const L = 8, R = W - Math.max(...labels.map(s => s.length)) * 7 - 16, T = 10, B = H - 24;
+  const x = i => times[last] === times[0] ? (L + R) / 2 : L + (times[i] - times[0]) / (times[last] - times[0]) * (R - L);
+  const y = v => B - (v - yt[0]) / (yt[yt.length - 1] - yt[0]) * (B - T);
+  const s = svg('svg', {viewBox: `0 0 ${W} ${H}`, tabindex: 0, role: 'img',
+    'aria-label': `Grafik kurs ${side} ${code}: ${rows.length} data, terendah ${f(lo)}, tertinggi ${f(hi)}, terbaru ${f(vals[last])} rupiah. Gunakan panah kiri dan kanan untuk membaca tiap data.`});
+
+  yt.forEach((v, i) => s.append(
+    svg('line', {class: 'grid', x1: L, x2: R, y1: y(v), y2: y(v)}),
+    svg('text', {x: W - 4, y: y(v) + 4, 'text-anchor': 'end'}, labels[i])));
+
+  // label sumbu X: jam kalau semua data pada hari yang sama, selain itu tanggal
+  const day = t => new Date(t + 7 * 3600e3).toISOString().slice(0, 10);
+  const sameDay = day(times[0]) === day(times[last]), sameYear = day(times[0]).slice(0, 4) === day(times[last]).slice(0, 4);
+  const xl = t => sameDay ? new Date(t + 7 * 3600e3).toISOString().slice(11, 16) : sameYear ? tgl(day(t)).slice(0, -5) : tgl(day(t));
+  if (times[0] === times[last]) s.append(svg('text', {x: x(0), y: H - 6, 'text-anchor': 'middle'}, tgl(day(times[0]))));
+  else {
+    const mid = xl((times[0] + times[last]) / 2), a = xl(times[0]), z = xl(times[last]);
+    s.append(svg('text', {x: L, y: H - 6}, a), svg('text', {x: R, y: H - 6, 'text-anchor': 'end'}, z));
+    if (W > 420 && mid !== a && mid !== z) s.append(svg('text', {x: (L + R) / 2, y: H - 6, 'text-anchor': 'middle'}, mid));
+  }
+
+  if (last) s.append(svg('path', {class: 'ln', d: vals.map((v, i) => (i ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(v).toFixed(1)).join('')}));
+  if (rows.length <= 40) vals.forEach((v, i) => s.append(svg('circle', {class: 'pt', cx: x(i), cy: y(v), r: 2.5})));
+  s.append(svg('circle', {class: 'pt', cx: x(last), cy: y(vals[last]), r: 6}));
+  const cross = svg('line', {class: 'cx', y1: T, y2: B, visibility: 'hidden'});
+  const mark = svg('circle', {class: 'hv', r: 5, visibility: 'hidden'});
+  s.append(cross, mark);
+
+  let at = last;
+  const show = (i, active) => {
+    at = i;
+    $('#cValue').textContent = `1 ${code} = ${f(vals[i])} IDR`;
+    $('#cWhen').textContent = `Kurs ${side} · ${wib(rows[i].updated_at)}`;
+    for (const [k, v] of [['x1', x(i)], ['x2', x(i)]]) cross.setAttribute(k, v);
+    mark.setAttribute('cx', x(i)); mark.setAttribute('cy', y(vals[i]));
+    for (const e of [cross, mark]) e.setAttribute('visibility', active ? 'visible' : 'hidden');
+  };
+  const point = e => {
+    const px = (e.clientX - s.getBoundingClientRect().left) * W / s.getBoundingClientRect().width;
+    let best = 0;
+    for (let i = 1; i <= last; i++) if (Math.abs(x(i) - px) < Math.abs(x(best) - px)) best = i;
+    show(best, true);
+  };
+  s.onpointermove = s.onpointerdown = point;
+  s.onpointerleave = e => { if (e.pointerType === 'mouse') show(last, false); };
+  s.onblur = () => show(last, false);
+  s.onkeydown = e => {
+    const step = {ArrowLeft: -1, ArrowRight: 1}[e.key];
+    if (step) { e.preventDefault(); show(Math.min(Math.max(at + step, 0), last), true); }
+  };
+  plot.append(s); show(last, false);
+
+  const span = sameDay ? tgl(day(times[0])) : tgl(day(times[0])) + ' – ' + tgl(day(times[last]));
+  $('#cNote').textContent = `Data tersimpan pada rentang ini: ${span} (${rows.length} titik${CHART.days > 7 ? ', update terakhir tiap hari' : ''}).`
+    + (rows.length === 1 ? ' Garis muncul setelah ada minimal 2 data.' : '');
 }
 
 async function load() {
@@ -218,6 +419,20 @@ dIn.onchange = () => { DATE = dIn.value; load(); };
 $('#dToday').onclick = () => { DATE = ''; dIn.value = ''; load(); };
 $('#hGo').onclick = loadHist;
 $('#hCode').onchange = loadHist;
+const dlg = $('#chart');
+let downOnBackdrop = false;  // tutup hanya jika klik mulai dan selesai di luar kotak
+dlg.onpointerdown = e => { downOnBackdrop = e.target === dlg; };
+dlg.onclick = e => { if (downOnBackdrop && e.target === dlg) dlg.close(); };
+dlg.onclose = () => { CHART.seq++; if (document.activeElement === document.body) $(`#dailyTable button[data-code="${CHART.opener}"]`)?.focus(); };
+$('#cClose').onclick = () => dlg.close();
+$('#cCode').onchange = loadChart;
+for (const [id, key] of [['#cSide', 'side'], ['#cRange', 'days']]) $(id).onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  CHART[key] = key === 'days' ? +b.dataset.v : b.dataset.v;
+  for (const x of $(id).children) x.setAttribute('aria-pressed', x === b);
+  if (key === 'days') loadChart(); else if (CHART.rows.length) drawChart();
+};
+addEventListener('resize', () => { if (dlg.open && CHART.rows.length) drawChart(); });
 load(); setInterval(() => { if (!DATE) load(); }, 300000);
 </script>
 </body>

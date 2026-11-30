@@ -13,7 +13,7 @@ Endpoint:
   GET /                                 halaman kurs (publik)
   GET /docs                             uji & dokumentasi API (butuh key untuk memanggil data)
   GET /public/rates?date=YYYY-MM-DD     data halaman utama (publik, baca DB saja)
-  GET /public/history?code=USD&from=&to=  riwayat untuk halaman utama (publik)
+  GET /public/history?code=USD&from=&to=&group=day  riwayat untuk halaman utama (publik)
   GET /health
   GET /daily?codes=USD,EUR&date=...     kurs Sinarmas terbaru (date = kurs terakhir pada/sebelum tanggal itu)
   GET /daily/<code>?date=...            satu mata uang
@@ -176,14 +176,19 @@ def latest_daily(codes, as_of=None):
         return [dict(r) for r in conn.execute(sql + " ORDER BY code", args)]
 
 
-def daily_history(code, d_from=None, d_to=None, limit=30):
-    sql, args = "SELECT code, beli, jual, updated_at FROM daily_rates WHERE code=?", [code]
+def daily_history(code, d_from=None, d_to=None, limit=30, per_day=False):
+    """Riwayat terbaru dulu. per_day=True: hanya update terakhir tiap tanggal."""
+    # Dengan MAX() + GROUP BY, SQLite mengambil beli/jual dari baris yang updated_at-nya terbesar.
+    newest = "MAX(updated_at) AS updated_at" if per_day else "updated_at"
+    sql, args = f"SELECT code, beli, jual, {newest} FROM daily_rates WHERE code=?", [code]
     if d_from:
         sql += " AND substr(updated_at,1,10) >= ?"
         args.append(d_from)
     if d_to:
         sql += " AND substr(updated_at,1,10) <= ?"
         args.append(d_to)
+    if per_day:
+        sql += " GROUP BY substr(updated_at,1,10)"
     with closing(db()) as conn:
         return [dict(r) for r in conn.execute(sql + " ORDER BY updated_at DESC LIMIT ?", args + [limit])]
 
@@ -283,21 +288,26 @@ def create_app():
                     "SELECT code, rate, kmk, valid_from, valid_to FROM pajak_rates "
                     "WHERE valid_from = (SELECT MAX(valid_from) FROM pajak_rates) ORDER BY code")]
         head = pj[0] if pj else {}
+        with closing(db()) as conn:  # semua kode tersimpan, tidak tergantung ?date=
+            codes = {name: [r["code"] for r in conn.execute(f"SELECT DISTINCT code FROM {name}_rates ORDER BY code")]
+                     for name in ("daily", "pajak")}
         return jsonify(
             date=as_of,
+            codes=codes,
             daily={"updated_at": daily_rows[0]["updated_at"] if daily_rows else None, "rates": daily_rows},
             pajak={"kmk": head.get("kmk"), "valid_from": head.get("valid_from"),
                    "valid_to": head.get("valid_to"), "rates": {r["code"]: r["rate"] for r in pj}})
 
     @app.get("/public/history")
     def public_history():
-        """Riwayat satu mata uang (publik, baca DB saja): ?code=USD&from=&to=&limit=."""
+        """Riwayat satu mata uang (publik, baca DB saja): ?code=USD&from=&to=&limit=&group=day."""
         code = (request.args.get("code") or "").strip().upper()
         if not (len(code) == 3 and code.isalpha()):
             return jsonify(error="code harus 3 huruf, mis. USD"), 400
         limit = min(max(request.args.get("limit", 30, type=int), 1), 365)
         d_from, d_to = qdate("from"), qdate("to")
-        return jsonify(code=code, daily=daily_history(code, d_from, d_to, limit),
+        per_day = request.args.get("group") == "day"
+        return jsonify(code=code, daily=daily_history(code, d_from, d_to, limit, per_day),
                        pajak=pajak_history(code, d_from, d_to, limit))
 
     @app.get("/favicon.ico")

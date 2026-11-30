@@ -193,7 +193,7 @@ Kalau `sqlite3` belum ada: `sudo apt install sqlite3`. Menyalin `kurs.db` langsu
 
 ## 7. Endpoint
 
-Semua kecuali `/`, `/docs`, `/public/*`, `/health` butuh header `X-API-Key`. Endpoint `/public/rates?date=` dan `/public/history?code=&from=&to=` dipakai halaman utama (hanya baca DB).
+Semua kecuali `/`, `/docs`, `/public/*`, `/health` butuh header `X-API-Key`. Endpoint `/public/rates?date=` dan `/public/history?code=&from=&to=&limit=&group=day` dipakai halaman utama (hanya baca DB). `group=day` mengembalikan update Sinarmas terakhir per tanggal (dipakai grafik); `limit` maks. 365. `/public/rates` juga memuat `codes`, yaitu daftar mata uang yang tersimpan per sumber.
 
 | Endpoint | Isi |
 |---|---|
