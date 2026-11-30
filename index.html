@@ -51,11 +51,12 @@ td b{margin-right:8px}.nm2{color:var(--muted)}
 .empty{padding:28px;text-align:center;color:var(--muted)}
 footer{margin-top:56px;background:var(--navy);color:#b9cdf5;font-size:13px;border-top:4px solid var(--navy2)}
 .fgrid{display:grid;grid-template-columns:2fr 1fr 1.3fr;gap:28px;padding-top:32px;padding-bottom:24px}
+.ft-flex{display:flex;flex-wrap:wrap;gap:28px;padding-top:32px;padding-bottom:24px}
 .fgrid p{margin:12px 0 0;max-width:340px}
 footer h3{color:#fff;font-size:12px;margin:0 0 10px}
 footer ul{list-style:none;margin:0;padding:0}footer li{margin-bottom:7px}
 footer a{color:#cfe0ff;text-decoration:none}footer a:hover{color:#fff;text-decoration:underline}
-footer .logo img{width:72px;height:80px}
+footer .logo img{width:47px;height:52px}
 .fnote{border-top:1px solid rgba(255,255,255,.14);padding-top:16px;padding-bottom:22px;font-size:12.5px;display:flex;gap:8px 24px;justify-content:space-between;flex-wrap:wrap}
 .fnote p{margin:0;max-width:720px}
 h3{font-size:14px;margin:0 0 8px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
@@ -153,10 +154,11 @@ dialog::backdrop{background:rgba(5,12,28,.6)}
 </div>
 
 <footer>
-  <div class="w fgrid">
+  <div class="w ft-flex">
     <div>
       <span class="logo"><img src="/assets/logo.png" alt="PT. Kapit Mas" width="47" height="52" title="Kurs jual-beli Bank Sinarmas dan kurs pajak resmi 
         Kementerian Keuangan dalam satu halaman."></span>
+        <p>Kurs bersifat indikatif dan dapat berubah sewaktu-waktu. <br />Untuk transaksi, rujuk langsung ke bank atau dokumen KMK.<br /> JPY dinyatakan per 1 yen.</p>
       <!-- <p></p> -->
     </div>
     <div>
@@ -172,7 +174,6 @@ dialog::backdrop{background:rgba(5,12,28,.6)}
     </div>
   </div>
   <div class="w fnote small">
-    <p>Kurs bersifat indikatif dan dapat berubah sewaktu-waktu. Untuk transaksi, rujuk langsung ke bank atau dokumen resmi KMK. JPY dinyatakan per 1 yen.</p>
     <span>© <span id="year">2026</span> PT. Kapit Mas</span>
   </div>
 </footer>
