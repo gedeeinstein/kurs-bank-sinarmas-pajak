@@ -1,0 +1,25 @@
+# Hanya PostgreSQL, dijalankan di HOST DATABASE bila API berada di host lain.
+#   docker compose -f docker-compose.db.yml up -d
+name: kurs-db
+
+services:
+  kurs-db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: ${PGDATABASE:-kurs}
+      POSTGRES_USER: ${PGUSER:-kurs}
+      POSTGRES_PASSWORD: ${PGPASSWORD:?isi PGPASSWORD di file .env}
+    ports:
+      # default hanya localhost; isi KURS_PG_BIND dengan IP LAN host database
+      - "${KURS_PG_BIND:-127.0.0.1}:${PGPORT:-5433}:5432"
+    volumes:
+      - kurs-pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+volumes:
+  kurs-pg:

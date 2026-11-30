@@ -1,0 +1,48 @@
+# Pengaturan diambil dari file .env (contoh: .env.example). Tanpa .env memakai SQLite.
+services:
+  kurs-api:
+    build: .
+    image: kurs-api:dev
+    ports:
+      # hanya bisa diakses dari PC sendiri; port host bisa diganti lewat KURS_PORT
+      - "127.0.0.1:${KURS_PORT:-8000}:8000"
+    environment:
+      KURS_API_KEY: ${KURS_API_KEY:-}                 # kosong = API terbuka
+      KURS_DB_ENGINE: ${KURS_DB_ENGINE:-sqlite}       # sqlite | postgres
+      PGHOST: ${PGHOST:-kurs-db}
+      PGPORT: ${PGPORT:-5432}
+      PGDATABASE: ${PGDATABASE:-kurs}
+      PGUSER: ${PGUSER:-kurs}
+      PGPASSWORD: ${PGPASSWORD:-}
+      PGSSLMODE: ${PGSSLMODE:-prefer}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"           # untuk Postgres yang terpasang di host
+    depends_on:
+      kurs-db:
+        condition: service_healthy
+        required: false                               # hanya bila profil postgres aktif
+    volumes:
+      - ./:/app:ro          # kode dari folder ini, jadi tidak perlu build ulang saat diedit
+      - kurs-data:/data     # database SQLite dan cache
+    restart: unless-stopped
+
+  # PostgreSQL di host yang sama. Aktif hanya dengan COMPOSE_PROFILES=postgres.
+  kurs-db:
+    profiles: [postgres]
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: ${PGDATABASE:-kurs}
+      POSTGRES_USER: ${PGUSER:-kurs}
+      POSTGRES_PASSWORD: ${PGPASSWORD:-}              # wajib diisi untuk profil ini
+    volumes:
+      - kurs-pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+volumes:
+  kurs-data:
+  kurs-pg:
