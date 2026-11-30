@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Kurs Rupiah Hari Ini</title>
+<title>Kurs Rupiah Hari Ini · Kapitmas</title>
+<link rel="icon" type="image/png" href="/favicon.ico">
 <style>
 :root{--bg:#f3f5f9;--card:#fff;--text:#0f1a2e;--muted:#62708a;--line:#e3e8f0;--soft:#eef3fc;--accent:#1f6feb;--navy:#0a2351;--navy2:#1b4aa8}
 @media(prefers-color-scheme:dark){:root{--bg:#0b1220;--card:#121b2e;--text:#e8eefb;--muted:#92a0ba;--line:#22304a;--soft:#17233b;--accent:#6aa3ff}}
@@ -11,9 +12,9 @@
 body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 .w{max-width:1080px;margin:0 auto;padding:0 20px}
 nav{background:var(--navy);color:#fff}
-nav .w{display:flex;align-items:center;justify-content:space-between;height:60px}
+nav .w{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 16px;min-height:64px;padding-top:8px;padding-bottom:8px}
 .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:18px;letter-spacing:.2px}
-.logo{width:32px;height:32px;border-radius:9px;background:linear-gradient(135deg,#4f8cff,#1b4aa8);display:grid;place-items:center;font-size:13px}
+.logo{display:inline-block;background:#fff;border-radius:10px;padding:5px 10px;line-height:0}.logo img{width:88px;height:38px}
 nav a{color:#cfe0ff;text-decoration:none;font-size:14px;margin-left:20px}
 nav a.btn{border:1px solid #3a5ca8;padding:6px 14px;border-radius:8px;color:#fff}
 .hero{background:linear-gradient(160deg,var(--navy),var(--navy2));color:#fff;padding:36px 0 70px}
@@ -47,7 +48,15 @@ th{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.05
 .n{text-align:right;font-variant-numeric:tabular-nums}
 td b{margin-right:8px}.nm2{color:var(--muted)}
 .empty{padding:28px;text-align:center;color:var(--muted)}
-footer{margin:48px 0 32px;color:var(--muted);font-size:12.5px;border-top:1px solid var(--line);padding-top:18px}
+footer{margin-top:56px;background:var(--navy);color:#b9cdf5;font-size:13px;border-top:4px solid var(--navy2)}
+.fgrid{display:grid;grid-template-columns:2fr 1fr 1.3fr;gap:28px;padding-top:32px;padding-bottom:24px}
+.fgrid p{margin:12px 0 0;max-width:340px}
+footer h3{color:#fff;font-size:12px;margin:0 0 10px}
+footer ul{list-style:none;margin:0;padding:0}footer li{margin-bottom:7px}
+footer a{color:#cfe0ff;text-decoration:none}footer a:hover{color:#fff;text-decoration:underline}
+footer .logo img{width:106px;height:46px}
+.fnote{border-top:1px solid rgba(255,255,255,.14);padding-top:16px;padding-bottom:22px;font-size:12.5px;display:flex;gap:8px 24px;justify-content:space-between;flex-wrap:wrap}
+.fnote p{margin:0;max-width:720px}
 h3{font-size:14px;margin:0 0 8px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
 .dt{margin-top:16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:13px;color:#b9cdf5}
 .dt input,.dt button{font:inherit;border:1px solid #3a5ca8;background:rgba(255,255,255,.08);color:#fff;border-radius:8px;padding:5px 10px;color-scheme:dark}
@@ -84,12 +93,12 @@ dialog::backdrop{background:rgba(5,12,28,.6)}
 .plot .pt{fill:var(--accent)}.plot .cx{stroke:var(--muted);stroke-dasharray:3 3}
 .plot .hv{fill:var(--card);stroke:var(--accent);stroke-width:2.5}
 #cNote{margin:10px 0 0}
-@media(max-width:760px){.feat{grid-template-columns:1fr}.hero h1{font-size:24px}.nm2{display:none}.two{grid-template-columns:1fr}.two>div+div{border-left:0;border-top:1px solid var(--line)}.rates .unit{display:none}.rates th,.rates td{padding-left:10px;padding-right:10px}.mb{padding:14px}.plot{height:230px}}
+@media(max-width:760px){.fgrid{grid-template-columns:1fr 1fr}.fgrid>div:first-child{grid-column:1/-1}nav a{margin-left:0;margin-right:12px;font-size:13px;white-space:nowrap}nav a.btn{margin-right:0;padding:5px 10px}.feat{grid-template-columns:1fr}.hero h1{font-size:24px}.nm2{display:none}.two{grid-template-columns:1fr}.two>div+div{border-left:0;border-top:1px solid var(--line)}.rates .unit{display:none}.rates th,.rates td{padding-left:10px;padding-right:10px}.mb{padding:14px}.plot{height:230px}}
 </style>
 </head>
 <body>
 <nav><div class="w">
-  <div class="brand"><div class="logo">Rp</div>Kurs</div>
+  <div class="brand"><a class="logo" href="/" style="margin:0"><img src="/assets/logo.svg" alt="Kapitmas" width="88" height="38"></a>Kurs</div>
   <div><a href="#harian">Kurs Harian</a><a href="#pajak">Kurs Pajak</a><a href="#riwayat">Riwayat</a><a class="btn" href="/docs">API Docs</a></div>
 </div></nav>
 
@@ -140,11 +149,31 @@ dialog::backdrop{background:rgba(5,12,28,.6)}
     </div>
   </section>
 
-  <footer>
-    Sumber: banksinarmas.com (kurs harian) dan fiskal.kemenkeu.go.id (KMK kurs pajak). Kurs bersifat indikatif dan dapat berubah sewaktu-waktu;
-    untuk transaksi, rujuk langsung ke bank atau dokumen resmi KMK. JPY dinyatakan per 1 yen.
-  </footer>
 </div>
+
+<footer>
+  <div class="w fgrid">
+    <div>
+      <span class="logo"><img src="/assets/logo.svg" alt="Kapitmas" width="106" height="46"></span>
+      <p>Kurs jual-beli Bank Sinarmas dan kurs pajak resmi Kementerian Keuangan dalam satu halaman.</p>
+    </div>
+    <div>
+      <h3>Menu</h3>
+      <ul><li><a href="#harian">Kurs Harian</a></li><li><a href="#pajak">Kurs Pajak</a></li><li><a href="#riwayat">Riwayat Kurs</a></li><li><a href="/docs">API Docs</a></li></ul>
+    </div>
+    <div>
+      <h3>Sumber data</h3>
+      <ul>
+        <li><a href="https://www.banksinarmas.com/id/kurs" target="_blank" rel="noopener">Bank Sinarmas · kurs harian</a></li>
+        <li><a href="https://fiskal.kemenkeu.go.id/informasi-publik/kurs-pajak" target="_blank" rel="noopener">Kemenkeu · kurs pajak (KMK)</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="w fnote">
+    <p>Kurs bersifat indikatif dan dapat berubah sewaktu-waktu. Untuk transaksi, rujuk langsung ke bank atau dokumen resmi KMK. JPY dinyatakan per 1 yen.</p>
+    <span>© <span id="year">2026</span> Kapitmas</span>
+  </div>
+</footer>
 
 <dialog id="chart" aria-labelledby="cTitle">
   <div class="mb">
@@ -412,6 +441,7 @@ async function load() {
     render(await r.json());
   } catch (e) { const p = $('#pill'); p.className = 'pill bad'; p.textContent = 'Gagal memuat data'; }
 }
+$('#year').textContent = new Date().getFullYear();
 $('#q').oninput = renderPajak;
 const dIn = $('#d');
 dIn.max = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);

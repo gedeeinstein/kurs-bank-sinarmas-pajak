@@ -7,7 +7,7 @@
   gunicorn -w 2 kurs_api:app                    # alternatif produksi (refresh lewat cron)
 
 Autentikasi (opsional): set env KURS_API_KEY, lalu kirim header  X-API-Key: <key>
-(/health, /, /docs, /public/* tetap terbuka).
+(/health, /, /docs, /public/*, favicon, dan logo tetap terbuka).
 
 Database: SQLite (default, lokasi KURS_DB). Untuk PostgreSQL set KURS_DB_ENGINE=postgres
 dan PGHOST/PGPORT/PGDATABASE/PGUSER/PGPASSWORD (butuh requirements-postgres.txt).
@@ -46,7 +46,7 @@ if DB_ENGINE not in ("sqlite", "postgres"):
 DB_PATH = os.environ.get("KURS_DB", str(Path(__file__).resolve().parent / "kurs.db"))
 WIB = timezone(timedelta(hours=7))
 BASE_DIR = Path(__file__).resolve().parent
-PUBLIC_ENDPOINTS = {"health", "index", "docs", "public_rates", "public_history", "favicon"}  # tanpa API key
+PUBLIC_ENDPOINTS = {"health", "index", "docs", "public_rates", "public_history", "favicon", "logo"}  # tanpa API key
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS daily_rates (
@@ -324,9 +324,9 @@ def create_app():
         except ValueError:
             abort(make_response(jsonify(error=f"{name} harus format YYYY-MM-DD"), 400))
 
-    def serve_page(name):
+    def serve_page(name, max_age=0, mimetype=None):
         try:
-            resp = send_from_directory(BASE_DIR, name, max_age=0)
+            resp = send_from_directory(BASE_DIR, name, max_age=max_age, mimetype=mimetype)
         except NotFound:
             return jsonify(error=f"{name} belum ada"), 404
         resp.headers["X-Content-Type-Options"] = "nosniff"
@@ -377,7 +377,12 @@ def create_app():
 
     @app.get("/favicon.ico")
     def favicon():
-        return "", 204
+        # isi filenya PNG walaupun berekstensi .ico
+        return serve_page("assets/favicon.ico", max_age=86400, mimetype="image/png")
+
+    @app.get("/assets/logo.svg")
+    def logo():
+        return serve_page("assets/logo.svg", max_age=86400)
 
     @app.get("/health")
     def health():

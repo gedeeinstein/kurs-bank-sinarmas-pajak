@@ -15,6 +15,7 @@ kurs/
 ├── kurs_api.py        # SQLite + Flask API (+ perintah update/serve)
 ├── index.html         # halaman utama
 ├── docs.html          # halaman uji API
+├── assets/            # logo.svg dan favicon.ico
 ├── requirements.txt
 ├── .env               # rahasia, TIDAK masuk git
 ├── .env.example
@@ -149,6 +150,7 @@ terkumpul sejak cron `update` pertama berjalan.
 | Yang berubah | Tindakan |
 |---|---|
 | `index.html` / `docs.html` | **tidak perlu restart** (dibaca dari disk tiap request, cukup refresh browser) |
+| `assets/` (logo, favicon) | tidak perlu restart; browser menyimpannya 1 hari, pakai Ctrl+F5 |
 | `kurs.py` / `kurs_api.py` | `sudo systemctl restart kurs-api` |
 | `.env` | `sudo systemctl restart kurs-api` |
 | `requirements.txt` (dependensi baru) | `pip install -r requirements.txt` lalu restart |
@@ -197,7 +199,7 @@ Kalau `sqlite3` belum ada: `sudo apt install sqlite3`. Menyalin `kurs.db` langsu
 
 ## 7. Endpoint
 
-Semua kecuali `/`, `/docs`, `/public/*`, `/health` butuh header `X-API-Key`. Endpoint `/public/rates?date=` dan `/public/history?code=&from=&to=&limit=&group=day` dipakai halaman utama (hanya baca DB). `group=day` mengembalikan update Sinarmas terakhir per tanggal (dipakai grafik); `limit` maks. 365. `/public/rates` juga memuat `codes`, yaitu daftar mata uang yang tersimpan per sumber.
+Semua kecuali `/`, `/docs`, `/public/*`, `/health`, `/favicon.ico`, `/assets/logo.svg` butuh header `X-API-Key`. Endpoint `/public/rates?date=` dan `/public/history?code=&from=&to=&limit=&group=day` dipakai halaman utama (hanya baca DB). `group=day` mengembalikan update Sinarmas terakhir per tanggal (dipakai grafik); `limit` maks. 365. `/public/rates` juga memuat `codes`, yaitu daftar mata uang yang tersimpan per sumber.
 
 | Endpoint | Isi |
 |---|---|
