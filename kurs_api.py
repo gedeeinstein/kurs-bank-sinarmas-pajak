@@ -116,7 +116,7 @@ def update(force=False):
     for name, job in jobs:
         try:
             report[name] = {"saved": job()}
-        except (requests.RequestException, RuntimeError, ValueError) as e:
+        except (AttributeError, requests.RequestException, RuntimeError, ValueError) as e:
             report[name] = {"error": str(e)}
     return report
 
