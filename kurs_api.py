@@ -83,6 +83,10 @@ def now_iso():
 # ---------- simpan ke DB ----------
 
 def save_daily(data):
+    if not isinstance(data, dict) or not isinstance(data.get("rates"), dict):
+        raise RuntimeError("Data kurs harian tidak lengkap")
+    if not data["rates"]:
+        raise RuntimeError("Tidak ada kurs harian yang terbaca")
     fetched = now_iso()
     updated_at = data.get("updated_at") or fetched
     with closing(db()) as conn, conn:
@@ -94,8 +98,12 @@ def save_daily(data):
 
 
 def save_pajak(data):
+    if not isinstance(data, dict):
+        raise RuntimeError("Data kurs pajak tidak lengkap")
     if not (data.get("valid_from") and data.get("valid_to")):
         raise RuntimeError("Periode berlaku KMK tidak terbaca, data tidak disimpan")
+    if not isinstance(data.get("rates"), dict) or not data["rates"]:
+        raise RuntimeError("Tidak ada kurs pajak yang terbaca")
     fetched = now_iso()
     with closing(db()) as conn, conn:
         conn.executemany(
