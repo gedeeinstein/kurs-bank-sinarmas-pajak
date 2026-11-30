@@ -380,9 +380,10 @@ def create_app():
         # isi filenya PNG walaupun berekstensi .ico
         return serve_page("assets/favicon.ico", max_age=86400, mimetype="image/png")
 
+    @app.get("/assets/logo.png")
     @app.get("/assets/logo.svg")
     def logo():
-        return serve_page("assets/logo.svg", max_age=86400)
+        return serve_page(request.path.lstrip("/"), max_age=86400)
 
     @app.get("/health")
     def health():
