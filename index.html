@@ -52,7 +52,10 @@ td b{margin-right:8px}.nm2{color:var(--muted)}
 footer{margin-top:56px;background:var(--navy);color:#b9cdf5;font-size:13px;border-top:4px solid var(--navy2)}
 .fgrid{display:grid;grid-template-columns:2fr 1fr 1.3fr;gap:28px;padding-top:32px;padding-bottom:24px}
 .ft-flex{display:flex;flex-wrap:wrap;gap:28px;padding-top:32px;padding-bottom:24px}
-.fgrid p{margin:12px 0 0;max-width:340px}
+.fgrid p{margin:0 0 0 0;max-width:250px}
+p.smallest {
+    font-size: smaller;
+}
 footer h3{color:#fff;font-size:12px;margin:0 0 10px}
 footer ul{list-style:none;margin:0;padding:0}footer li{margin-bottom:7px}
 footer a{color:#cfe0ff;text-decoration:none}footer a:hover{color:#fff;text-decoration:underline}
@@ -94,8 +97,27 @@ dialog::backdrop{background:rgba(5,12,28,.6)}
 .plot .ln{fill:none;stroke:var(--accent);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
 .plot .pt{fill:var(--accent)}.plot .cx{stroke:var(--muted);stroke-dasharray:3 3}
 .plot .hv{fill:var(--card);stroke:var(--accent);stroke-width:2.5}
+
+.fflex{
+    display: -webkit-inline-box;
+    display: -webkit-box;
+    gap: 12px;
+}
+
+
+
 #cNote{margin:10px 0 0}
-@media(max-width:760px){.fgrid{grid-template-columns:1fr 1fr}.fgrid>div:first-child{grid-column:1/-1}nav a{margin-left:0;margin-right:12px;font-size:13px;white-space:nowrap}nav a.btn{margin-right:0;padding:5px 10px}.feat{grid-template-columns:1fr}.hero h1{font-size:24px}.nm2{display:none}.two{grid-template-columns:1fr}.two>div+div{border-left:0;border-top:1px solid var(--line)}.rates .unit{display:none}.rates th,.rates td{padding-left:10px;padding-right:10px}.mb{padding:14px}.plot{height:230px}}
+@media(max-width:760px){
+  .fgrid{grid-template-columns:1fr 1fr}.fgrid>div:first-child{grid-column:1/-1}nav a{margin-left:0;margin-right:12px;font-size:13px;white-space:nowrap}nav a.btn{margin-right:0;padding:5px 10px}.feat{grid-template-columns:1fr}.hero h1{font-size:24px}.nm2{display:none}.two{grid-template-columns:1fr}.two>div+div{border-left:0;border-top:1px solid var(--line)}.rates .unit{display:none}.rates th,.rates td{padding-left:10px;padding-right:10px}.mb{padding:14px}.plot{height:230px}
+
+  .logo img{width:40px;height:44px}
+  nav .w{
+    flex-direction: column;
+  }
+}
+
+
+
 </style>
 </head>
 <body>
@@ -154,11 +176,12 @@ dialog::backdrop{background:rgba(5,12,28,.6)}
 </div>
 
 <footer>
-  <div class="w ft-flex">
-    <div>
+  <div class="w fgrid">
+    <div class="fflex">
       <span class="logo"><img src="/assets/logo.png" alt="PT. Kapit Mas" width="47" height="52" title="Kurs jual-beli Bank Sinarmas dan kurs pajak resmi 
         Kementerian Keuangan dalam satu halaman."></span>
-        <p>Kurs bersifat indikatif dan dapat berubah sewaktu-waktu. <br />Untuk transaksi, rujuk langsung ke bank atau dokumen KMK.<br /> JPY dinyatakan per 1 yen.</p>
+        <p class="smallest">
+          Kurs bersifat indikatif dan dapat berubah sewaktu-waktu. Untuk transaksi, rujuk langsung ke bank atau dokumen resmi KMK. JPY dinyatakan per 1 yen.</p>
       <!-- <p></p> -->
     </div>
     <div>
