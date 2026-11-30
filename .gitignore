@@ -3,6 +3,8 @@
 .env.*
 !.env.example
 
+docs/
+
 # data runtime
 *.db
 *.db-wal

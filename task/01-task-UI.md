@@ -1,0 +1,2 @@
+saya mau di halaman index history dari mata uang / kurs ada modal Chart sepert @docs/chart.png
+nah tombol menampilkan modal chart berada didalam table kurs bank sinar mas, di bawah tampilan card kurs saat ini, ada table juga sepert referensi di @docs/tab-table-kurs-bank-sinarmas.png
