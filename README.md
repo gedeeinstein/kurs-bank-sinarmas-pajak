@@ -23,6 +23,8 @@ kurs/
 └── kurs.log           # log cron
 ```
 
+Menjalankan di PC developer (Windows atau Docker): [DEVELOPMENT.md](DEVELOPMENT.md).
+
 > Server ini juga menjalankan Odoo 8 (Python 2.7). Semua perintah di bawah memakai **venv Python 3** dan tidak menyentuh Python sistem.
 > Jangan jalankan `apt install python-is-python3` dan jangan `pip install` di luar venv.
 
@@ -45,6 +47,8 @@ chmod 600 .env
 | Variabel | Fungsi | Default |
 |---|---|---|
 | `KURS_API_KEY` | Kunci untuk header `X-API-Key`. Kosong = API terbuka. | kosong |
+| `KURS_DB_ENGINE` | `sqlite` atau `postgres` ([DEVELOPMENT.md](DEVELOPMENT.md) bagian D) | `sqlite` |
+| `PGHOST`, `PGPORT`, `PGDATABASE`, `PGUSER`, `PGPASSWORD` | Koneksi PostgreSQL (hanya bila `postgres`) | bawaan libpq |
 | `KURS_DB` | Lokasi file SQLite | `./kurs.db` |
 | `KURS_CACHE_DIR` | Lokasi cache scraping | `./cache` |
 

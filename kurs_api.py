@@ -9,6 +9,9 @@
 Autentikasi (opsional): set env KURS_API_KEY, lalu kirim header  X-API-Key: <key>
 (/health, /, /docs, /public/* tetap terbuka).
 
+Database: SQLite (default, lokasi KURS_DB). Untuk PostgreSQL set KURS_DB_ENGINE=postgres
+dan PGHOST/PGPORT/PGDATABASE/PGUSER/PGPASSWORD (butuh requirements-postgres.txt).
+
 Endpoint:
   GET /                                 halaman kurs (publik)
   GET /docs                             uji & dokumentasi API (butuh key untuk memanggil data)
@@ -37,6 +40,9 @@ from werkzeug.exceptions import NotFound
 
 import kurs
 
+DB_ENGINE = os.environ.get("KURS_DB_ENGINE", "").strip().lower() or "sqlite"
+if DB_ENGINE not in ("sqlite", "postgres"):
+    raise SystemExit(f"KURS_DB_ENGINE harus 'sqlite' atau 'postgres', bukan '{DB_ENGINE}'")
 DB_PATH = os.environ.get("KURS_DB", str(Path(__file__).resolve().parent / "kurs.db"))
 WIB = timezone(timedelta(hours=7))
 BASE_DIR = Path(__file__).resolve().parent
@@ -46,8 +52,8 @@ SCHEMA = """
 CREATE TABLE IF NOT EXISTS daily_rates (
     code        TEXT NOT NULL,
     updated_at  TEXT NOT NULL,      -- waktu update dari Sinarmas (ISO, WIB)
-    beli        REAL NOT NULL,
-    jual        REAL NOT NULL,
+    beli        DOUBLE PRECISION NOT NULL,
+    jual        DOUBLE PRECISION NOT NULL,
     fetched_at  TEXT NOT NULL,
     PRIMARY KEY (code, updated_at)
 );
@@ -56,7 +62,7 @@ CREATE TABLE IF NOT EXISTS pajak_rates (
     valid_from  TEXT NOT NULL,      -- YYYY-MM-DD
     valid_to    TEXT NOT NULL,
     kmk         TEXT,
-    rate        REAL NOT NULL,      -- rupiah per 1 unit (JPY sudah dibagi 100)
+    rate        DOUBLE PRECISION NOT NULL,  -- rupiah per 1 unit (JPY sudah dibagi 100)
     fetched_at  TEXT NOT NULL,
     PRIMARY KEY (code, valid_from)
 );
@@ -64,7 +70,53 @@ CREATE INDEX IF NOT EXISTS idx_pajak_valid ON pajak_rates (valid_from, valid_to)
 """
 
 
+# tabel -> (kolom primary key, kolom lain)
+TABLES = {
+    "daily_rates": (("code", "updated_at"), ("beli", "jual", "fetched_at")),
+    "pajak_rates": (("code", "valid_from"), ("valid_to", "kmk", "rate", "fetched_at")),
+}
+
+
+def upsert_sql(table):
+    """Simpan atau timpa satu baris; sintaks sama untuk SQLite dan PostgreSQL."""
+    key, rest = TABLES[table]
+    cols = key + rest
+    return (f"INSERT INTO {table} ({', '.join(cols)}) VALUES ({','.join('?' * len(cols))}) "
+            f"ON CONFLICT ({', '.join(key)}) DO UPDATE SET {', '.join(f'{c}=excluded.{c}' for c in rest)}")
+
+
+class PgConnection:
+    """Koneksi PostgreSQL yang dipakai seperti sqlite3.Connection (placeholder '?')."""
+
+    def __init__(self):
+        import psycopg  # hanya dibutuhkan kalau memakai PostgreSQL
+        from psycopg.rows import dict_row
+        # host, user, password, dll. dibaca libpq dari variabel PG*
+        self.raw = psycopg.connect(row_factory=dict_row, connect_timeout=10)
+
+    def execute(self, sql, args=()):
+        return self.raw.execute(sql.replace("?", "%s"), args or None)
+
+    def executemany(self, sql, rows):
+        with self.raw.cursor() as cur:
+            cur.executemany(sql.replace("?", "%s"), rows)
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, exc_type, *_):
+        if exc_type:
+            self.raw.rollback()
+        else:
+            self.raw.commit()
+
+    def close(self):
+        self.raw.close()
+
+
 def db():
+    if DB_ENGINE == "postgres":
+        return PgConnection()
     conn = sqlite3.connect(DB_PATH, timeout=10)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA journal_mode=WAL")
@@ -73,7 +125,12 @@ def db():
 
 def init_db():
     with closing(db()) as conn, conn:
-        conn.executescript(SCHEMA)
+        if DB_ENGINE == "postgres":
+            # cegah beberapa worker membuat tabel bersamaan; urutan teks disamakan dengan SQLite
+            conn.execute("SELECT pg_advisory_xact_lock(hashtext('kurs_schema'))")
+            conn.execute(SCHEMA.replace(" TEXT ", ' TEXT COLLATE "C" '))
+        else:
+            conn.executescript(SCHEMA)
 
 
 def now_iso():
@@ -91,7 +148,7 @@ def save_daily(data):
     updated_at = data.get("updated_at") or fetched
     with closing(db()) as conn, conn:
         conn.executemany(
-            "INSERT OR REPLACE INTO daily_rates VALUES (?,?,?,?,?)",
+            upsert_sql("daily_rates"),
             [(c, updated_at, r["beli"], r["jual"], fetched) for c, r in data["rates"].items()],
         )
     return len(data["rates"])
@@ -107,7 +164,7 @@ def save_pajak(data):
     fetched = now_iso()
     with closing(db()) as conn, conn:
         conn.executemany(
-            "INSERT OR REPLACE INTO pajak_rates VALUES (?,?,?,?,?,?)",
+            upsert_sql("pajak_rates"),
             [(c, data["valid_from"], data["valid_to"], data.get("kmk"), v, fetched)
              for c, v in data["rates"].items()],
         )
@@ -165,32 +222,40 @@ def pajak_rows(d, codes, fetch=True):
 
 def latest_daily(codes, as_of=None):
     """Kurs Sinarmas terbaru per mata uang; as_of (YYYY-MM-DD) = yang terakhir pada/sebelum tanggal itu."""
-    cond = " AND substr(updated_at,1,10) <= ?" if as_of else ""
-    sql = f"""SELECT code, beli, jual, updated_at, fetched_at FROM daily_rates r
-              WHERE updated_at = (SELECT MAX(updated_at) FROM daily_rates WHERE code = r.code{cond})"""
-    args = [as_of] if as_of else []
+    where, args = [], []
+    if as_of:
+        # updated_at berawalan "YYYY-MM-DDT" dan "T" < "U": mencakup seluruh hari as_of
+        where.append("updated_at < ?")
+        args.append(as_of + "U")
     if codes:
-        sql += f" AND code IN ({','.join('?' * len(codes))})"
+        where.append(f"code IN ({','.join('?' * len(codes))})")
         args += codes
+    # Cari waktu terbaru tiap kode sekali saja, lalu ambil barisnya (subquery per baris sangat lambat).
+    newest = ("SELECT code, MAX(updated_at) AS updated_at FROM daily_rates"
+              + (f" WHERE {' AND '.join(where)}" if where else "") + " GROUP BY code")
+    sql = f"""SELECT r.code, r.beli, r.jual, r.updated_at, r.fetched_at FROM daily_rates r
+              JOIN ({newest}) n ON r.code = n.code AND r.updated_at = n.updated_at
+              ORDER BY r.code"""
     with closing(db()) as conn:
-        return [dict(r) for r in conn.execute(sql + " ORDER BY code", args)]
+        return [dict(r) for r in conn.execute(sql, args)]
 
 
 def daily_history(code, d_from=None, d_to=None, limit=30, per_day=False):
     """Riwayat terbaru dulu. per_day=True: hanya update terakhir tiap tanggal."""
-    # Dengan MAX() + GROUP BY, SQLite mengambil beli/jual dari baris yang updated_at-nya terbesar.
-    newest = "MAX(updated_at) AS updated_at" if per_day else "updated_at"
-    sql, args = f"SELECT code, beli, jual, {newest} FROM daily_rates WHERE code=?", [code]
+    where, args = "code=?", [code]
     if d_from:
-        sql += " AND substr(updated_at,1,10) >= ?"
+        where += " AND substr(updated_at,1,10) >= ?"
         args.append(d_from)
     if d_to:
-        sql += " AND substr(updated_at,1,10) <= ?"
+        where += " AND substr(updated_at,1,10) <= ?"
         args.append(d_to)
     if per_day:
-        sql += " GROUP BY substr(updated_at,1,10)"
+        where = (f"code=? AND updated_at IN (SELECT MAX(updated_at) FROM daily_rates "
+                 f"WHERE {where} GROUP BY substr(updated_at,1,10))")
+        args = [code] + args
+    sql = f"SELECT code, beli, jual, updated_at FROM daily_rates WHERE {where} ORDER BY updated_at DESC LIMIT ?"
     with closing(db()) as conn:
-        return [dict(r) for r in conn.execute(sql + " ORDER BY updated_at DESC LIMIT ?", args + [limit])]
+        return [dict(r) for r in conn.execute(sql, args + [limit])]
 
 
 def pajak_history(code, d_from=None, d_to=None, limit=30):
